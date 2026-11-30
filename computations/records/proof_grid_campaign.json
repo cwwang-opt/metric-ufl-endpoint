@@ -1,0 +1,33 @@
+{
+  "status": "complete",
+  "initial_seed": 10280000,
+  "final_seed": 10338575,
+  "elapsed_seconds": 9300.472,
+  "step_budget": 6,
+  "counts": {
+    "cases": 58576,
+    "proved_fractional_optimum": 41566,
+    "unequal_opening_costs": 58576,
+    "unequal_fractional_openings": 19525,
+    "weighted_base_certified": 58576,
+    "direct_endpoint_certified": 58576,
+    "partial_above_endpoint": 0,
+    "physical_rounds": 117152,
+    "non_idle_pivots": 75394,
+    "positive_greedy_additions": 89514
+  },
+  "extremal_ratios": {
+    "integrality_gap": [
+      "67/55",
+      10317970
+    ],
+    "output_over_lp": [
+      "67/55",
+      10317970
+    ],
+    "output_over_optimum": [
+      "39/34",
+      10319090
+    ]
+  }
+}

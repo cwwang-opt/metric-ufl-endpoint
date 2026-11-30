@@ -1,0 +1,94 @@
+import UFL.CompiledTaper
+import UFL.ColocatedCost
+import UFL.RunCache
+
+/-! Binary evaluation of a complete taper marginal, including the decision
+    between a colocated and a positive-radius solution. -/
+namespace UFL.CompiledColumn
+open UFL.ScalarProgram UFL.TaperProgram UFL.ScoreBits UFL.RatHeight
+open {{dependency_root}}.MetricKMedian.Taper Finset
+
+def equalZero (d : ℚ) : Expr :=
+  .node .mul (.node .flag (.input 0) (.input d)) (.node .flag (.input d) (.input 0))
+
+theorem equal_zero_value (d : ℚ) : value (equalZero d)=(if d=0 then 1 else 0) := by
+  rcases lt_trichotomy d 0 with h|h|h
+  · simp [equalZero,value,gate,h.le,not_le_of_gt h,h.ne]
+  · simp [equalZero,value,gate,h]
+  · simp [equalZero,value,gate,h.le,not_le_of_gt h,h.ne']
+
+def colocated (g : ℚ) (d : I → ℚ) (xs : List I) : Expr :=
+  .node .flag (.input 1) (total (fun i ↦ .node .mul (.input g) (equalZero (d i))) xs)
+
+def program (g P : ℚ) (d : I → ℚ) (xs : List I) (z : Bool) (i : I) : Expr :=
+  let m := colocated g d xs
+  .node .add (.node .mul m (.input (if z then 1 else 0)))
+    (.node .mul (.node .sub (.input 1) m) (marginal P (d i) (search g P d xs)))
+
+theorem colocated_value [Fintype I] [LinearOrder I] (g : ℚ) (d : I → ℚ) (xs : List I)
+    (hn : xs.Nodup) (ha : ∀ i, i ∈ xs) :
+    value (colocated g d xs)=(if 1 ≤ rationalColocatedMass g d then 1 else 0) := by
+  have f (i : I) : g*value (equalZero (d i))=(if d i=0 then g else 0) := by
+    rw [equal_zero_value]; split <;> simp_all
+  have hm : value (total (fun i ↦ .node .mul (.input g) (equalZero (d i))) xs)=rationalColocatedMass g d := by
+    rw [total_full _ xs hn ha]; exact Finset.sum_congr rfl (fun i _ ↦ f i)
+  change (if 1 ≤ value (total (fun i ↦ .node .mul (.input g) (equalZero (d i))) xs) then (1:ℚ) else 0)=_
+  rw [hm]
+
+theorem program_value [Fintype I] [LinearOrder I] (g P : ℚ) (d : I → ℚ) (xs : List I)
+    (hn : xs.Nodup) (ha : ∀ i, i ∈ xs) (own : Finset I) (Δ : ℕ) (z : Bool) (i : I)
+    (hz : (if z then (1:ℚ) else 0)=zeroMarginal d own Δ i) :
+    value (program g P d xs z i)=(UFL.TaperScan.radiusAndColumn g P d own Δ xs).2 i := by
+  by_cases hk : 1 ≤ rationalColocatedMass g d <;>
+    simp [program,value,gate,colocated_value _ _ xs hn ha,hk,hz,UFL.TaperScan.radiusAndColumn,
+      marginal_value,search_value _ _ _ xs hn ha]
+
+def lengthBound (N : ℕ) := CompiledTaper.lengthBound N + 32*(N+1)+31
+
+theorem program_size (g P : ℚ) (d : I → ℚ) (xs : List I) (z : Bool) (i : I) :
+    size (program g P d xs z i) ≤ lengthBound xs.length := by
+  have ht := CompiledTaper.total_size (fun i ↦ Expr.node .mul (.input g) (equalZero (d i))) xs 9 (fun _ _ ↦ by rfl)
+  have hc : size (colocated g d xs) ≤ 3+10*xs.length := by simp only [colocated,size]; omega
+  have hs := CompiledTaper.search_size g P d xs
+  simp only [program,TaperProgram.marginal,size,lengthBound]; omega
+
+theorem program_leaves (u : ℕ) (g P : ℚ) (d : I → ℚ) (xs : List I) (z : Bool) (i : I) (hu : 1 ≤ u)
+    (hg : Fits g u) (hp : Fits P u) (hd : ∀ i, Fits (d i) u) : Leaves u (program g P d xs z i) := by
+  have h0 := zero_b u
+  have h1 := one_b u
+  have hc : Leaves u (colocated g d xs) := ⟨h1,CompiledTaper.total_leaves _ _ _ (fun k _ ↦ ⟨hg,⟨h0,hd k⟩,hd k,h0⟩)⟩
+  have hs := CompiledTaper.search_leaves u g P d xs hu hg hp hd
+  have hz : Fits (if z then (1:ℚ) else 0) u := by cases z <;> first | exact h0 | exact h1
+  exact ⟨⟨hc,hz⟩,⟨h1,hc⟩,h1,⟨⟨h1,hs,hd i⟩,h0⟩,hp⟩
+
+structure Receipt where
+  marginal : ℚ
+  binary : ℕ
+  visits : ℕ
+
+def run [LinearOrder I] (u : ℕ) (g P : ℚ) (d : I → ℚ) (own xs : List I) (Δ : ℕ) (i : I)
+    (hu : 1 ≤ u) (hg : Fits g u) (hp : Fits P u) (hd : ∀ i, Fits (d i) u) : Receipt :=
+  let sel := ColocatedCost.select u d own xs Δ i
+  let e := program g P d xs sel.chosen i
+  let h := lengthBound xs.length*(u+1)
+  let ans := execute u h e (program_leaves _ _ _ _ _ _ _ hu hg hp hd)
+    (Nat.mul_le_mul_right _ (program_size _ _ _ _ _ _))
+  ⟨ans.value,sel.binary+ans.cells,sel.visits⟩
+
+theorem execution [Fintype I] [LinearOrder I] (u : ℕ) (g P : ℚ) (d : I → ℚ) (own xs : List I) (Δ : ℕ) (i : I)
+    (hn : xs.Nodup) (ho : own.Nodup) (ha : ∀ v, v ∈ xs)
+    (hu : 1 ≤ u) (hg : Fits g u) (hp : Fits P u) (hd : ∀ i, Fits (d i) u) :
+    let N := xs.length
+    let L := lengthBound N
+    let out := run u g P d own xs Δ i hu hg hp hd
+    out.marginal=(UFL.TaperScan.radiusAndColumn g P d own.toFinset Δ xs).2 i ∧
+      out.binary ≤ N*(2*RationalWork.allowance (u+1))+L*perGate (L*(u+1)) ∧
+      out.visits ≤ N*(own.length+1)+N^2+2*N+own.length+1 := by
+  let sel := ColocatedCost.select u d own xs Δ i
+  have hsel := ColocatedCost.selection u d own xs Δ i hn ho ha hd
+  dsimp only [run]
+  refine ⟨(execute _ _ _ _ _).correct.trans (program_value _ _ _ xs hn ha _ _ _ _ hsel.1),?_,hsel.2.2⟩
+  exact Nat.add_le_add hsel.2.1 ((execute_cost _ _ _ _ _).trans
+    (Nat.mul_le_mul_right _ (program_size g P d xs sel.chosen i)))
+
+end UFL.CompiledColumn

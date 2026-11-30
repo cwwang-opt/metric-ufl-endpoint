@@ -1,0 +1,36 @@
+import UFL.RationalRun
+import UFL.RunAccuracy
+
+namespace UFL.ProgramClock
+open UFL.RationalRun UFL.ClockCoefficients UFL.Precision UFL.NumericSchedule
+open {{dependency_root}}.MetricKMedian.Analytic
+variable {m J Δ : ℕ}
+
+theorem chosen_coefficients (t : State m J Δ) (d : Fin J → Fin m → ℚ) (w : Fin m → ℚ)
+    (R : Fin J → ℚ) (g s : ℚ) (U T r : ℕ) (hU : 0 < U) (hr : r < T)
+    (hg : 0 ≤ g) (hs : 0 ≤ s) (hs1 : s ≤ 1) (hY : ∀ j, (g:ℝ)*(t.tracked j).card ≤ 1) :
+    let n := degree U T
+    let p := data t d w R g s n r T
+    let x := (Real.exp (-(s:ℝ)))^r
+    let next := x*Real.exp (-(s:ℝ))
+    let κ := (tolerance U T:ℝ)
+    let phat := taper n (clockRat n r s)
+    (0 < (phat:ℝ) ∧ (phat:ℝ) ≤ 1/2 ∧ |(phat:ℝ)-P x| ≤ κ) ∧
+    (∀ j, |(p.retain j:ℝ)-coefficient x ((g:ℝ)*(t.tracked j).card)| ≤ 2*κ) ∧
+    |(p.intercept:ℝ)-(1+{{dependency_root}}.MetricKMedian.Analytic.m next)| ≤ κ ∧ |(p.slope:ℝ)-B next| ≤ κ := by
+  obtain ⟨hb,ha,hp,hp0,hp1⟩ := numbers U T r hU hr.le s hs hs1
+  obtain ⟨hb',ha',_,_,_⟩ := numbers U T (r+1) hU hr s hs hs1
+  simp only [pow_succ] at hb' ha'
+  have half := (Rat.cast_le (K:=ℝ)).2 hp1
+  norm_num only [Rat.cast_div,Rat.cast_one,Rat.cast_ofNat] at half
+  refine ⟨⟨by exact_mod_cast hp0,half,hp⟩,?_,?_,hb'⟩
+  · intro j
+    simp only [data,Rat.cast_add,Rat.cast_mul,Rat.cast_natCast]
+    apply UFL.RunAccuracy.retain_error _ _ _ _ _ _ (hY j) ha hb
+    exact mul_nonneg (by exact_mod_cast hg) (Nat.cast_nonneg _)
+  · have ident (x:ℝ) : 1+{{dependency_root}}.MetricKMedian.Analytic.m x = A x-x*B x := by
+      unfold {{dependency_root}}.MetricKMedian.Analytic.m B; ring
+    rw [ident]
+    exact ha'
+
+end UFL.ProgramClock

@@ -1,0 +1,58 @@
+import UFL.LPEncoding
+import {{dependency_root}}.Optimization.LinearProgramming.Specification
+
+namespace UFL.LPDecoder
+open Finset Matrix UFL.LPMatrix {{dependency_root}}.Optimization.LinearProgramming
+variable {m n : ℕ}
+
+theorem forbidden_certificate {r k : ℕ} {A : Matrix (Fin r) (Fin k) ℚ}
+    {b y : Fin r → ℚ} {x : Fin k → ℚ} (hx : Feasible A b x) (hc : Certificate A b y) : False := by
+  obtain ⟨hy,hd,hneg,_⟩ := hc
+  have h : y ⬝ᵥ (A *ᵥ x) ≤ y ⬝ᵥ b :=
+    sum_le_sum (fun i _ => mul_le_mul_of_nonneg_left (hx i) (hy i))
+  rw [dotProduct_mulVec,← mulVec_transpose,hd,zero_dotProduct,dotProduct_comm] at h
+  exact (not_lt_of_ge h) hneg
+
+theorem decode (fee : Fin m → ℚ) (d : Fin n → Fin m → ℚ)
+    (i₀ : Fin m) (state : RAM.State ℚ)
+    (h : OptimizationOutput (matrix m n) (bound m n) (objective fee d) state) :
+    let v := unpack (readVector state 0 (nv m n))
+    state.output=some 1 ∧ feasible v ∧
+      ∀ z : Var m n → ℚ, feasible z → dot (obj fee d) z ≤ dot (obj fee d) v := by
+  have feasible0 : Feasible (matrix m n) (bound m n) (pack (allOpen (n:=n) i₀)) :=
+    (vec_iff _).mpr (by rw [unpack_pack]; exact allOpen_feasible _)
+  rcases h with ⟨_,hc⟩ | ⟨tag,hv,_,_,he,_,hmax⟩ | ⟨_,_,hr,hc⟩
+  · exact (forbidden_certificate feasible0 hc).elim
+  · refine ⟨tag,(vec_iff _).mp hv,fun z hz => ?_⟩
+    have hfeas : Feasible (matrix m n) (bound m n) (pack z) :=
+      (vec_iff _).mpr (by rwa [unpack_pack])
+    have good := (hmax _ hfeas).trans_eq he.symm
+    simpa only [obj_dot,unpack_pack] using good
+  · have hz := no_ray _ hr
+    rw [hz,dotProduct_zero] at hc
+    norm_num at hc
+
+/-- One LP program is chosen before the instance. Its final tape is decoded
+into feasible and optimal rational UFL variables. -/
+def Solver : Prop := ∃ (prog : RAM.Program) (c e bC bE : ℕ), ∀ (m n : ℕ), 0 < m →
+    ∀ (fee : Fin m → ℚ) (d : Fin n → Fin m → ℚ),
+    let rows := nr m n
+    let cols := nv m n
+    let input := lpInput (matrix m n) (bound m n) ++ List.ofFn (objective fee d)
+    ∃ (k : ℕ) (trace : Fin (k+1) → RAM.State ℚ),
+      RAM.Trace prog (RAM.start [rows,cols] input) k trace ∧ k ≤ RAM.polyBound c e (rows+cols) ∧
+      (∀ i, RAM.scalarBound (RAM.polyBound bC bE (RAM.totalBits input)) (trace i)) ∧
+      let fin := trace (Fin.last k)
+      let v := unpack (readVector fin 0 cols)
+      fin.output=some 1 ∧ feasible v ∧ ∀ z, feasible z → dot (obj fee d) z ≤ dot (obj fee d) v
+
+theorem of_optimizer (opt : StronglyPolynomialOptimization) : Solver := by
+  obtain ⟨prog,c,e,bC,bE,hp⟩ := opt
+  refine ⟨prog,c,e,bC,bE,?_⟩
+  intro m n hm fee d
+  have hr : 0 < nr m n := by dsimp [nr,nv]; omega
+  have hv : 0 < nv m n := by dsimp [nv]; omega
+  obtain ⟨k,t,ht,hk,hs,ho⟩ := hp _ _ hr hv (matrix m n) (bound m n) (objective fee d)
+  exact ⟨k,t,ht,hk,hs,decode fee d ⟨0,hm⟩ _ ho⟩
+
+end UFL.LPDecoder

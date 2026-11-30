@@ -1,0 +1,151 @@
+import UFL.OuterChoice
+import UFL.TerminalMeter
+
+/-! Terminal construction. All ordering and radius comparisons on rationals are evaluated
+    as bit programs. Collection and address work is charged at the supplied layout price. -/
+namespace UFL.OuterTerminal
+open Finset UFL.OuterWord UFL.OuterChoice UFL.BoundaryMeter UFL.BoundaryGreedy UFL.BoundaryRanks
+open scoped BigOperators
+variable {m n D b A k : ℕ} {u : ℚ} {y : Fin m → ℚ} {a d : Fin n → Fin m → ℚ}
+
+def threshold (f : ∀ j i,Form b A (d j i) 1) {R : Fin n → ℚ} (r : ∀ j,Form b A (R j) 1)
+    (h5 : ScoreBits.Fits 5 b) (j : Fin n) (i : Fin m) : Work Bool :=
+  let v := test (f j i) (node .mul (constant 5 h5) (r j))
+  ⟨!v.value,v.ticks⟩
+
+theorem threshold_spec (f : ∀ j i,Form b A (d j i) 1) {R : Fin n → ℚ} (r : ∀ j,Form b A (R j) 1)
+    (h5 : ScoreBits.Fits 5 b) (j : Fin n) (i : Fin m) :
+    (threshold f r h5 j i).value=decide (¬d j i ≤ 5*R j) ∧
+    (threshold f r h5 j i).ticks ≤ budget b A 5+2 := by
+  have h := test_spec (f j i) (node .mul (constant 5 h5) (r j))
+  refine ⟨?_,h.2⟩
+  change (!(test (f j i) (node .mul (constant 5 h5) (r j))).value) = decide (¬d j i ≤ 5*R j)
+  rw [h.1]
+  change (!(decide (d j i ≤ 5*R j))) = decide (¬d j i ≤ 5*R j)
+  by_cases he : d j i ≤ 5*R j <;> simp [he]
+
+def unserved (f : ∀ j i,Form b A (d j i) 1) {R : Fin n → ℚ} (r : ∀ j,Form b A (R j) 1)
+    (h5 : ScoreBits.Fits 5 b) (Q : Finset (Fin m)) (layout : ℕ) : Work (Finset (Fin n)) :=
+  let xs := items Fin.val Fin.val_injective Q
+  let t := keep (fun j ↦ checkAll (threshold f r h5 j) xs) (List.finRange n)
+  ⟨t.value.toFinset,t.ticks+(n+2)*layout⟩
+
+theorem unserved_spec (f : ∀ j i,Form b A (d j i) 1) {R : Fin n → ℚ} (r : ∀ j,Form b A (R j) 1)
+    (h5 : ScoreBits.Fits 5 b) (Q : Finset (Fin m)) (layout : ℕ) :
+    (unserved f r h5 Q layout).value=ExecPacking.unserved d R Q ∧
+    (unserved f r h5 Q layout).ticks ≤ n*(m*(budget b A 5+2))+(n+2)*layout := by
+  let xs := items Fin.val Fin.val_injective Q
+  have hn : xs.length ≤ m := by simpa [xs,items_length] using Q.card_le_univ
+  have h j := (all_ticks (threshold f r h5 j) xs _ (fun i ↦ (threshold_spec f r h5 j i).2)).trans
+    (Nat.mul_le_mul_right _ hn)
+  refine ⟨?_,?_⟩
+  · ext j; simp [unserved,ExecPacking.unserved,keep_mem,all_value,items_mem,(threshold_spec _ _ _ _ _).1]
+  · have ht := keep_ticks _ (List.finRange n) _ h
+    simpa only [unserved,List.length_finRange] using Nat.add_le_add_right ht ((n+2)*layout)
+
+def pack {R : Fin n → ℚ} (r : ∀ j,Form b A (R j) 1) (B : Fin n → Finset (Fin m)) (layout : ℕ) :
+    ℕ → Finset (Fin n) → Work (Finset (Fin n))
+  | 0,_ => ⟨∅,0⟩
+  | t+1,U => if h : U.Nonempty then
+      let i := choose r U h layout
+      let z := BoundaryPacking.survivors B i.value U
+      let tail := pack r B layout t z.value
+      ⟨insert i.value tail.value, i.ticks+(z.ticks+n+3)*layout+tail.ticks⟩
+    else ⟨∅,layout⟩
+
+def packUnit (m n b A layout : ℕ) :=
+  chooseBudget n b A 1 layout + (n*(m*m)+n+3)*layout + layout
+
+theorem pack_spec {R : Fin n → ℚ} (r : ∀ j,Form b A (R j) 1) (B : Fin n → Finset (Fin m))
+    (layout t : ℕ) (U : Finset (Fin n)) :
+    (pack r B layout t U).value=ExecPacking.pack R B t U ∧
+    (pack r B layout t U).ticks ≤ t*packUnit m n b A layout := by
+  induction t generalizing U with
+  | zero => exact ⟨rfl,Nat.zero_le _⟩
+  | succ t ih =>
+    by_cases h : U.Nonempty
+    · let i := choose r U h layout
+      let z := BoundaryPacking.survivors B i.value U
+      have sel := choose_spec r U h layout
+      have zsize := BoundaryPacking.survivors_ticks B i.value U
+      obtain ⟨he,hc⟩ := ih z.value
+      constructor
+      · simp only [pack,ExecPacking.pack,h,↓reduceDIte,(ih _).1,BoundaryPacking.survivors_eq,sel.1]
+      · simp only [pack,h,↓reduceDIte]
+        have hz := Nat.mul_le_mul_right layout (Nat.add_le_add_right (Nat.add_le_add_right zsize n) 3)
+        have step := Nat.add_le_add sel.2 hz
+        have hstep : i.ticks+(z.ticks+n+3)*layout ≤ packUnit m n b A layout :=
+          step.trans (Nat.le_add_right _ _)
+        exact (Nat.add_le_add hstep hc).trans_eq ((Nat.add_comm _ _).trans (Nat.succ_mul t _).symm)
+    · simp only [pack,ExecPacking.pack,h,↓reduceDIte,true_and]
+      have hl : layout ≤ packUnit m n b A layout := Nat.le_add_left _ _
+      exact hl.trans ((Nat.le_add_left _ _).trans_eq (Nat.succ_mul t _).symm)
+
+def opened {w : Fin m → ℚ} (P : Prepare.Data D u y a d) (hD : 0 < D)
+    (f : ∀ j i,Form b A (d j i) 1) (r : ∀ j,Form b A (P.R j) 1) (fee : ∀ i,Form b A (w i) k)
+    (h5 : ScoreBits.Fits 5 b) (layout : ℕ) (active : Finset (Fin m × Fin D)) : Work (Finset (Fin m)) :=
+  let bs := TerminalMeter.ballTable P
+  let B := fun j ↦ (bs.get j).value
+  let Q := BoundaryLeaves.integralSites active
+  let U := unserved f r h5 Q.value layout
+  let C := pack r B layout U.value.card U.value
+  let picks := BoundaryMeter.map (fun j ↦ choose fee (B j) (TerminalMeter.table_ne P hD j) layout)
+    (items Fin.val Fin.val_injective C.value)
+  ⟨Q.value∪picks.value.toFinset,
+    ((∑ j,(bs.get j).ticks)+Q.ticks+(n+m+4))*layout+U.ticks+C.ticks+picks.ticks⟩
+
+def limit (m n D b A k layout : ℕ) :=
+  (n*D+m*(D*(m*D))+(n+m+4))*layout+(n*(m*(budget b A 5+2))+(n+2)*layout)+
+    n*packUnit m n b A layout+n*chooseBudget m b A k layout
+
+private theorem image_items {I : Type*} [DecidableEq I] (S : Finset (Fin n)) (f : Fin n → I) :
+    ((items Fin.val Fin.val_injective S).map f).toFinset = S.image f := by ext i; simp [items_mem]
+
+private theorem rep_congr (w : Fin m → ℚ) {B F : Fin n → Finset (Fin m)} (hb : ∀ j,(B j).Nonempty)
+    (hf : ∀ j,(F j).Nonempty) (e : B=F) : ExecPacking.rep w B hb=ExecPacking.rep w F hf := by subst F; rfl
+
+theorem opened_spec {w : Fin m → ℚ} (P : Prepare.Data D u y a d) (hD : 0 < D)
+    (f : ∀ j i,Form b A (d j i) 1) (r : ∀ j,Form b A (P.R j) 1) (fee : ∀ i,Form b A (w i) k)
+    (h5 : ScoreBits.Fits 5 b) (layout : ℕ) (active : Finset (Fin m × Fin D)) :
+    (opened P hD f r fee h5 layout active).value=ExecTerminal.opened w P hD active ∧
+    (opened P hD f r fee h5 layout active).ticks ≤ limit m n D b A k layout := by
+  let B := fun j ↦ ((TerminalMeter.ballTable P).get j).value
+  let hb := TerminalMeter.table_ne P hD
+  let Q := BoundaryLeaves.integralSites active
+  let U := unserved f r h5 Q.value layout
+  let C := pack r B layout U.value.card U.value
+  let picks := BoundaryMeter.map (fun j ↦ choose fee (B j) (hb j) layout) (items Fin.val Fin.val_injective C.value)
+  obtain ⟨qe,qh⟩ := BoundaryLeaves.integral_profile active
+  obtain ⟨ue,uh⟩ := unserved_spec f r h5 Q.value layout
+  obtain ⟨ce,ch⟩ := pack_spec r B layout U.value.card U.value
+  have bset : B=ExecTerminal.balls P := funext (fun j ↦
+    (congrArg Work.value (TerminalMeter.table_at P j)).trans (TerminalMeter.ball_value P j))
+  have rfun : (fun j ↦ (choose fee (B j) (hb j) layout).value)=
+      ExecPacking.rep w (ExecTerminal.balls P) (ExecTerminal.balls_nonempty P hD) :=
+    (funext (fun j ↦ (choose_spec fee (B j) (hb j) layout).1)).trans
+      (rep_congr w hb (ExecTerminal.balls_nonempty P hD) bset)
+  have hu : U.value=ExecPacking.unserved d P.R ({{dependency_root}}.MetricKMedian.CopyState.integral D active) :=
+    ue.trans (congrArg (ExecPacking.unserved d P.R) qe)
+  constructor
+  · change C.value=_ at ce
+    rw [bset,hu] at ce
+    change Q.value∪picks.value.toFinset=_
+    simp only [picks,map_value,rfun,image_items,ce,Q,qe] <;> rfl
+  · have aCap : active.card ≤ m*D := by simpa using active.card_le_univ
+    have uCap : U.value.card ≤ n := by simpa using U.value.card_le_univ
+    have cCap : C.value.card ≤ n := by simpa using C.value.card_le_univ
+    have qq := qh.trans (Nat.mul_le_mul_left m (Nat.mul_le_mul_left D aCap))
+    have cc := ch.trans (Nat.mul_le_mul_right _ uCap)
+    have pp := BoundaryPrepare.map_ticks_le (fun j ↦ choose fee (B j) (hb j) layout)
+      (items Fin.val Fin.val_injective C.value) _ (fun j ↦ (choose_spec fee (B j) (hb j) layout).2)
+    rw [items_length] at pp
+    have picksCap := pp.trans (Nat.mul_le_mul_right _ cCap)
+    have nb : (∑ j : Fin n,((TerminalMeter.ballTable P).get j).ticks)=n*D := by
+      simp [TerminalMeter.table_at,TerminalMeter.ball_ticks]
+    change ((∑ j : Fin n,((TerminalMeter.ballTable P).get j).ticks)+Q.ticks+(n+m+4))*layout+
+      U.ticks+C.ticks+picks.ticks ≤ _
+    rw [nb]
+    have qq' := Nat.mul_le_mul_right layout (Nat.add_le_add_right (Nat.add_le_add_left qq (n*D)) (n+m+4))
+    exact Nat.add_le_add (Nat.add_le_add (Nat.add_le_add qq' uh) cc) picksCap
+
+end UFL.OuterTerminal

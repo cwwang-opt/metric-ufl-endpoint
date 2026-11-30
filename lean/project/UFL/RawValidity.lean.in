@@ -1,0 +1,140 @@
+import UFL.StreamSolver
+import UFL.OuterAssembly
+
+/-! Validate the metric promise by evaluating the actual nonnegativity and
+    quadrilateral inequalities. Every scalar comparison uses binary arithmetic
+    and sequential fetches from the decoded vectors. -/
+namespace UFL.RawValidity
+open UFL.BoundaryMeter UFL.OuterWord UFL.ScoreBits UFL.TableDecode UFL.RatHeight
+open {{dependency_root}}.Optimization.LinearProgramming
+
+def scan (f : α → Work Bool) : List α → Work Bool
+  | [] => ⟨true,1⟩
+  | i::is =>
+    let a := f i
+    let r := scan f is
+    ⟨a.value && r.value,a.ticks+r.ticks+2⟩
+
+theorem scan_spec (f : α → Work Bool) (xs : List α) (C : ℕ) (h : ∀ i,(f i).ticks ≤ C) :
+    ((scan f xs).value=true ↔ ∀ i∈xs,(f i).value=true) ∧
+    (scan f xs).ticks ≤ xs.length*(C+2)+1 := by
+  induction xs with
+  | nil => simp [scan]
+  | cons i is ih =>
+    refine ⟨by simp only [scan,Bool.and_eq_true,ih.1,List.forall_mem_cons],?_⟩
+    change (f i).ticks+(scan f is).ticks+2 ≤ (is.length+1)*(C+2)+1
+    have := h i
+    rw [Nat.succ_mul]; omega
+
+def every {k : ℕ} (f : Fin k → Work Bool) : Work Bool :=
+  let a := scan f (List.finRange k)
+  ⟨a.value,a.ticks+k⟩
+
+def iter (k C : ℕ) := k*(C+2)+1+k
+
+theorem every_spec (f : Fin k → Work Bool) (C : ℕ) (h : ∀ i,(f i).ticks ≤ C) :
+    ((every f).value=true ↔ ∀ i,(f i).value=true) ∧ (every f).ticks ≤ iter k C := by
+  obtain ⟨v,c⟩ := scan_spec f (List.finRange k) C h
+  refine ⟨by simpa [every] using v,?_⟩
+  simpa only [every,List.length_finRange,iter] using Nat.add_le_add_right c k
+
+def height (x : Decoded) := (∑ i,RAM.ratBits (x.fees.get i))+
+    ∑ j,∑ i,RAM.ratBits ((x.distances.get j).get i)
+
+theorem bounds (x : Decoded) :
+    (∀ i,Fits (x.fees.get i) (height x)) ∧
+    (∀ j i,Fits ((x.distances.get j).get i) (height x)) := by
+  have single {k : ℕ} (f : Fin k → ℕ) (i : Fin k) : f i ≤ ∑ j,f j :=
+    Finset.single_le_sum (fun j _ ↦ Nat.zero_le (f j)) (Finset.mem_univ i)
+  constructor
+  · intro i
+    apply fits_mono (LPSize.fits_of_bits _)
+    unfold height
+    exact (single (fun i ↦ RAM.ratBits (x.fees.get i)) i).trans (Nat.le_add_right _ _)
+  · intro j i
+    apply fits_mono (LPSize.fits_of_bits _)
+    unfold height
+    exact (single (fun i ↦ RAM.ratBits ((x.distances.get j).get i)) i).trans
+      ((single (fun j ↦ ∑ i,RAM.ratBits ((x.distances.get j).get i)) j).trans (Nat.le_add_left _ _))
+
+def scale (m n b : ℕ) := (m+n+2)*(2*b+m+n+5)
+def accesses (m n b : ℕ) := (n+n+1+(m+m+1))*scale m n b
+
+structure Sized (x : Decoded) where
+  bits : ℕ
+  feeFits : ∀ i,Fits (x.fees.get i) bits
+  distFits : ∀ j i,Fits ((x.distances.get j).get i) bits
+
+def measure (x : Decoded) : Sized x := ⟨height x,(bounds x).1,(bounds x).2⟩
+
+def fee (x : Decoded) (s : Sized x) (i : Fin x.m) :=
+  vectorLeaf (A:=accesses x.m x.n s.bits) x.fees i (s.feeFits i)
+    (scale x.m x.n s.bits) (Nat.mul_le_mul_right _ (Nat.le_add_left _ _))
+
+def dist (x : Decoded) (s : Sized x) (j : Fin x.n) (i : Fin x.m) :=
+  matrixLeaf (A:=accesses x.m x.n s.bits) x.distances j i (s.distFits j i)
+    (scale x.m x.n s.bits) le_rfl
+
+def cost3 (m n b : ℕ) := budget b (accesses m n b) 3+2
+def cost7 (m n b : ℕ) := budget b (accesses m n b) 7+2
+def feeTest (x : Decoded) (s : Sized x) (i : Fin x.m) := test (constant 0 (zero_b _)) (fee x s i)
+def distTest (x : Decoded) (s : Sized x) (j : Fin x.n) (i : Fin x.m) :=
+  test (constant 0 (zero_b _)) (dist x s j i)
+def triangle (x : Decoded) (s : Sized x) (j k : Fin x.n) (i h : Fin x.m) :=
+  test (dist x s j i) (node .add (node .add (dist x s j h) (dist x s k h)) (dist x s k i))
+
+def checkAt (x : Decoded) (s : Sized x) : Work Bool :=
+  let a := every (feeTest x s)
+  let b := every (fun j ↦ every (distTest x s j))
+  let c := every (fun j ↦ every (fun k ↦ every (fun i ↦ every (triangle x s j k i))))
+  ⟨a.value && b.value && c.value,a.ticks+b.ticks+c.ticks+3⟩
+
+def price (m n b : ℕ) :=
+  iter m (cost3 m n b)+iter n (iter m (cost3 m n b))+
+    iter n (iter n (iter m (iter m (cost7 m n b))))+3
+
+theorem checkAt_spec (x : Decoded) (s : Sized x) : ((checkAt x s).value=true ↔ StreamSolver.Valid x) ∧
+    (checkAt x s).ticks ≤ price x.m x.n s.bits := by
+  let m := x.m
+  let n := x.n
+  let b := s.bits
+  let c := cost3 m n b
+  let d := cost7 m n b
+  have fe (i : Fin m) := test_spec (constant 0 (zero_b _)) (fee x s i)
+  have di (j : Fin n) (i : Fin m) := test_spec (constant 0 (zero_b _)) (dist x s j i)
+  have tr (j k : Fin n) (i h : Fin m) :=
+    test_spec (dist x s j i) (node .add (node .add (dist x s j h) (dist x s k h)) (dist x s k i))
+  have fc := every_spec (feeTest x s) c (fun i ↦ (fe i).2)
+  have dr (j : Fin n) := every_spec (distTest x s j) c (fun i ↦ (di j i).2)
+  have dc := every_spec (fun j ↦ every (distTest x s j)) (iter m c) (fun j ↦ (dr j).2)
+  have t1 (j k : Fin n) (i : Fin m) := every_spec (triangle x s j k i) d (fun h ↦ (tr j k i h).2)
+  have t2 (j k : Fin n) := every_spec (fun i ↦ every (triangle x s j k i)) (iter m d) (fun i ↦ (t1 j k i).2)
+  have t3 (j : Fin n) := every_spec (fun k ↦ every (fun i ↦ every (triangle x s j k i))) (iter m (iter m d)) (fun k ↦ (t2 j k).2)
+  have tc := every_spec _ (iter n (iter m (iter m d))) (fun j ↦ (t3 j).2)
+  refine ⟨?_,Nat.add_le_add_right (Nat.add_le_add (Nat.add_le_add fc.2 dc.2) tc.2) 3⟩
+  have fv (i) : (feeTest x s i).value=true ↔ 0 ≤ x.fees.get i := by rw [feeTest,(fe i).1]; simp
+  have dv (j i) : (distTest x s j i).value=true ↔ 0 ≤ (x.distances.get j).get i := by
+    rw [distTest,(di j i).1]; simp
+  have tv (j k i h) : (triangle x s j k i h).value=true ↔
+      (x.distances.get j).get i ≤ (x.distances.get j).get h+(x.distances.get k).get h+
+        (x.distances.get k).get i := by rw [triangle,(tr j k i h).1]; exact decide_eq_true_iff
+  simp only [checkAt,Bool.and_eq_true,StreamSolver.Valid]
+  constructor
+  · rintro ⟨⟨hf,hd⟩,ht⟩
+    exact ⟨fun i ↦ (fv i).mp (fc.1.mp hf i),
+      fun j i ↦ (dv j i).mp ((dr j).1.mp (dc.1.mp hd j) i),
+      fun j k i h ↦ (tv j k i h).mp ((t1 j k i).1.mp ((t2 j k).1.mp
+        ((t3 j).1.mp (tc.1.mp ht j) k) i) h)⟩
+  · rintro ⟨hf,hd,ht⟩
+    exact ⟨⟨fc.1.mpr (fun i ↦ (fv i).mpr (hf i)),dc.1.mpr (fun j ↦ (dr j).1.mpr
+      (fun i ↦ (dv j i).mpr (hd j i)))⟩,tc.1.mpr (fun j ↦ (t3 j).1.mpr
+      (fun k ↦ (t2 j k).1.mpr (fun i ↦ (t1 j k i).1.mpr
+        (fun h ↦ (tv j k i h).mpr (ht j k i h)))))⟩
+
+@[noinline] def check (x : Decoded) := checkAt x (measure x)
+
+theorem check_spec (x : Decoded) : ((check x).value=true ↔ StreamSolver.Valid x) ∧
+    (check x).ticks ≤ price x.m x.n (height x) := checkAt_spec x (measure x)
+
+#print axioms check_spec
+end UFL.RawValidity

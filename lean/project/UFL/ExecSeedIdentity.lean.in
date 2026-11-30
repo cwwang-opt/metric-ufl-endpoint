@@ -1,0 +1,31 @@
+import UFL.TerminalSeedCertificate
+import UFL.ExecSeedScale
+
+/-! Cost interpretation of the computed final state and of the actual full scale scan. -/
+
+open Finset
+open scoped BigOperators
+
+namespace UFL.ExecPipeline
+open UFL.RationalProblem UFL.LPMatrix UFL.LPInterface
+open {{dependency_root}}.MetricKMedian.PhysicalPotential
+
+variable {m n : ℕ}
+
+attribute [local irreducible] runState seed stateFrom ExecTerminal.opened SetGreedy.openedCost SetGreedy.near
+  Complexity.grid Complexity.rounds Complexity.stepDen PrepParams.inverse
+
+attribute [local irreducible] physical asPhysical
+
+set_option maxHeartbeats 50000 in
+theorem seed_physical (p : Instance m n) {v : Var m n → ℚ} (P : Prepared p v) (hm : 0 < m)
+    (w : Fin m → ℚ) :
+    seed p P hm w=stateFrom (ExecTerminal.opened w P (grid_pos hm) (physical p P w).active)
+      (singletonState hm) := by
+  let view := fun (A : Finset (Fin m × Fin (gridSize m))) ↦
+    stateFrom (ExecTerminal.opened w P (grid_pos hm) A) (singletonState hm)
+  have e := congrArg (fun t : RunState.State (Fin m) (Fin n) (gridSize m) ↦ t.active) (physical_as p P w)
+  have h := e.trans (asPhysical_active (runState p P w))
+  exact (seed_view p P hm w).trans (congrArg view h.symm)
+
+end UFL.ExecPipeline

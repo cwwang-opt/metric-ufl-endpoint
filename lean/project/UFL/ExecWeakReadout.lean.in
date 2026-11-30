@@ -1,0 +1,29 @@
+import UFL.TerminalSeedCertificate
+
+/-! Cost interpretation of the computed final state and of the actual full scale scan. -/
+
+open Finset
+open scoped BigOperators
+
+namespace UFL.ExecPipeline
+open UFL.RationalProblem UFL.LPMatrix UFL.LPInterface
+open {{dependency_root}}.MetricKMedian.PhysicalPotential
+
+variable {m n : ℕ}
+
+attribute [local irreducible] runState seed stateFrom ExecTerminal.opened SetGreedy.openedCost SetGreedy.near
+  Complexity.grid Complexity.rounds Complexity.stepDen PrepParams.inverse
+
+
+theorem inherit_valid {X : Type*} [PseudoMetricSpace X] (q : Input m n X) (w : Fin m → ℚ)
+    {a b : SetGreedy.State m} (e : a=b) (h : TerminalSeedCertificate.Valid q w b) :
+    TerminalSeedCertificate.Valid q w a := Eq.mpr (congrArg (TerminalSeedCertificate.Valid q w) e) h
+
+theorem read_valid (p : Instance m n) (v : Var m n → ℚ) (hv : feasible v)
+    (w : Fin m → ℚ) (b : SetGreedy.State m)
+    (h : TerminalSeedCertificate.Valid (input p v hv) w b) :
+    SetGreedy.openedCost (fun i ↦ (w i:ℝ)) b + (∑ j,SetGreedy.near (fun j i ↦ (p.d j i:ℝ)) b j) ≤
+      (1+(1/1000)/((m+1:ℕ):ℝ)) * ((∑ i,w i*(input p v hv).y i:ℚ):ℝ) +
+      ((1+2/Real.exp 1)+(1/1000)/((m+1:ℕ):ℝ))*(connLP (input p v hv):ℝ) := h
+
+end UFL.ExecPipeline

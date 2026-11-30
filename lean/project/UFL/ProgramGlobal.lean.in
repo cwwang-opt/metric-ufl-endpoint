@@ -1,0 +1,120 @@
+import UFL.ControlledStep
+import UFL.ProgramStep
+import UFL.ProgramClock
+import UFL.RunBounds
+import UFL.RunCost
+
+namespace UFL.ProgramGlobal
+open Finset {{dependency_root}}.MetricKMedian {{dependency_root}}.MetricKMedian.CopyState {{dependency_root}}.MetricKMedian.PhysicalPotential
+open UFL.RationalRun UFL.ProgramGeometry UFL.Precision UFL.ClockCoefficients UFL.NumericSchedule
+open UFL.ControllerBinding UFL.ProxyDeviation UFL.MetricFeatures UFL.RunCost {{dependency_root}}.MetricKMedian.Analytic
+noncomputable section
+variable {m J Δ : ℕ}
+
+theorem round (t : State m J Δ) (d : Fin J → Fin m → ℚ) (w : Fin m → ℚ)
+    (R : Fin J → ℚ) (S : Fin J → Finset (Slot m Δ)) (g s : ℚ) (U T r : ℕ)
+    (hU : 0 < U) (hr : r < T)
+    (hd : ∀ j i, dist (rationalCustomer d j) (facilityCoordinates d i)=(d j i:ℝ))
+    (hg : 0 < (g:ℝ)) (hu : (g:ℝ)*(Δ:ℝ)=1) (hs : 0 ≤ s) (hs1 : s ≤ 1)
+    (hb : (m:ℝ)*(s:ℝ) ≤ 1) (hR : ∀ j, 0 ≤ R j) (hm : ∀ j, mass g (S j)=1)
+    (hn : ∀ j i, i∈S j → dist (rationalCustomer d j) (facilityCoordinates d i.1) ≤ (R j:ℝ))
+    (hi : UFL.RunState.Inv (facilityCoordinates d) (rationalCustomer d) (fun j => (R j:ℝ)) S g (liftState t)) :
+    let p := data t d w R g s (degree U T) r T
+    let t' := RationalRun.advance t p
+    let x := (Real.exp (-(s:ℝ)))^r
+    let κ := (tolerance U T:ℝ)
+    UFL.RunState.Inv (facilityCoordinates d) (rationalCustomer d) (fun j => (R j:ℝ)) S g (liftState t') ∧
+    energy (liftState t') (fun i => (w i:ℝ)) (facilityCoordinates d) (rationalCustomer d)
+      (x*Real.exp (-(s:ℝ))) g (fun j => (p.tail j:ℝ)) ≤ energy (liftState t) (fun i => (w i:ℝ)) (facilityCoordinates d) (rationalCustomer d)
+      x g (fun j => (p.tail j:ℝ)*(1-(s:ℝ))) +
+      ((s:ℝ)*(g:ℝ)+(6+4*(m:ℝ))*(s:ℝ)^2+18*κ)*
+      ∑ j, cost g (fun i:Slot m Δ => dist (rationalCustomer d j) (facilityCoordinates d i.1)) (S j) := by
+  let n := degree U T
+  let p := data t d w R g s n r T
+  let idx := enumerate t
+  let x := (Real.exp (-(s:ℝ)))^r
+  let κ : ℝ := tolerance U T
+  let a := fun j => (p.retain j:ℝ)
+  let W := fun i => (w i:ℝ)
+  let L := fun j => (p.tail j:ℝ)
+  let loc := facilityCoordinates d
+  let cli := rationalCustomer d
+  let loc' := fun i:t.active => loc i.val.1
+  let c := taper n (clockRat n r s)
+  have hs' : 0 ≤ (s:ℝ) := by exact_mod_cast hs
+  have hrad (j) : 0 ≤ (R j:ℝ) := by exact_mod_cast hR j
+  have hY (j) : mass g (t.tracked j) ≤ 1 := (mass_mono hg.le (hi.original j)).trans_eq (hm j)
+  obtain ⟨⟨hc0,hc1,hp⟩,hcut,hK,hB⟩ :=
+    UFL.ProgramClock.chosen_coefficients t d w R g s U T r hU hr (by exact_mod_cast hg.le) hs hs1 hY
+  let geom := G t d g c hg hu hc0 hc1 hi.unit
+  have eqtrk (j) : tracked p idx j = localSet t.active (t.tracked j) := tracked_eq _ _ _ _ _ _ _ _ _ _
+  have eqd (j) (i:t.active) : dist (cli j) (loc' i)=dAt p idx j i :=
+    (hd j i.val.1).trans (distance_eq t d w R g s n r T j i).symm
+  have eqw : wAt p idx = fun i:t.active => W i.val.1 := by funext i; simp [wAt,p,data,idx,W]
+  have eqm (j) : mass g (tracked p idx j)=mass g (t.tracked j) := by
+    rw [eqtrk,localSet_mass _ _ (hi.live j)]
+  have hq (h i) : (p.q h i:ℝ)=geom.marginal (idx h) (idx i) :=
+    (marginal t d g c hg hu hc0 hc1 hi.unit _ _).symm
+  have hsize := UFL.RunPath.active_bound t.active hg.le hu
+  rw [Fintype.card_fin] at hsize
+  have budget : (Fintype.card t.active:ℝ)*((s:ℝ)*(g:ℝ)) ≤ 1 := by
+    calc
+      _ = ((Fintype.card t.active:ℝ)*(g:ℝ))*(s:ℝ) := by ring
+      _ ≤ 1 := (mul_le_mul_of_nonneg_right hsize hs').trans hb
+  have hx : 0 ≤ x := pow_nonneg (Real.exp_pos _).le _
+  have hx1 : x ≤ 1 := pow_le_one₀ (Real.exp_pos _).le (Real.exp_le_one_iff.mpr (neg_nonpos.mpr hs'))
+  have hκ : 0 < κ ∧ κ < 1/4 := by
+    have hu' : (0:ℝ) < U := by exact_mod_cast hU
+    have hU' : (1:ℝ) ≤ U := by exact_mod_cast hU
+    have ht : (0:ℝ) ≤ T := Nat.cast_nonneg _
+    change 0 < ((1 / (10000 * (U:ℚ) * ((T:ℚ)+1)) : ℚ):ℝ) ∧ _
+    dsimp only [κ,tolerance]
+    push_cast
+    constructor
+    · positivity
+    · apply (div_lt_div_iff₀ (by positivity) (by positivity)).2
+      nlinarith only [hu',hU',mul_nonneg hu'.le ht]
+  have hL (j) : 0 ≤ (p.tail j:ℝ) := by
+    change 0 ≤ ((5*R j*(1-s)^(T-(r+1)):ℚ):ℝ)
+    exact_mod_cast mul_nonneg (mul_nonneg (by norm_num) (hR j)) (pow_nonneg (sub_nonneg.mpr hs1) _)
+  obtain ⟨ω,hω,hvec,hval⟩ := UFL.ControlledStep.physical_controller p idx loc' cli _ x c κ geom
+    eqd hq hg hs' budget hx hx1 (fun j => by change mass g _ ≤ _; rw [eqm]; exact hY j)
+    hc0.le hc1 hκ.1.le hκ.2 hp (fun j => by change |_-coefficient x (mass g _)| ≤ _; rw [eqm]; exact hcut j)
+    hL hK hB
+  let z := p.choose.1.map idx
+  have hnext := UFL.ProgramStep.direct_step t d w R g s n r T loc cli hd ω hvec
+  have hInv := UFL.RunState.advance_inv (liftState t) loc cli a (fun j => (R j:ℝ)) S
+    geom ω z hω hg.le hu hc0 hc1 hrad hm hn hi
+  refine ⟨by rw [hnext]; exact hInv,?_⟩
+  have hh := step_eq (liftState t) W loc cli L a x s geom ω z hω hu hi.live
+  let C := ∑ j, PhysicalPotential.cost g (fun i:t.active => dist (cli j) (loc' i)) (localSet t.active (t.tracked j))
+  let C0 := ∑ j, PhysicalPotential.cost g (fun i:Slot m Δ => dist (cli j) (loc i.1)) (S j)
+  have hSfun : tracked p idx = fun j => localSet t.active (t.tracked j) := funext eqtrk
+  have hDfun (j) : dAt p idx j = fun i => dist (cli j) (loc' i) := funext (fun i => (eqd j i).symm)
+  simp only [eqw,hSfun,hDfun] at hval
+  have henergy : energy (UFL.RunState.advance (liftState t) loc cli a ω z) W loc cli
+        (x*Real.exp (-(s:ℝ))) g L - energy (liftState t) W loc cli x g (fun j => L j*(1-(s:ℝ))) ≤
+        ((s:ℝ)*(B x*(g:ℝ)+14*κ)+(6+4*(Fintype.card t.active:ℝ)*(g:ℝ))*(s:ℝ)^2+4*κ)*C :=
+    hh.le.trans hval
+  rw [hnext]
+  have h0 : 0 ≤ C := sum_nonneg (fun _ _ => cost_nonneg hg.le (fun _ _ => dist_nonneg))
+  have hle : C ≤ C0 := by
+    apply sum_le_sum
+    intro j _
+    change PhysicalPotential.cost g (fun i:t.active => dist (cli j) (loc i.val.1)) _ ≤ _
+    rw [localSet_cost t.active (t.tracked j) (hi.live j) g (fun i => dist (cli j) (loc i.1))]
+    exact cost_mono hg.le (fun _ _ => dist_nonneg) (hi.original j)
+  have hb' : B x ≤ 1 := by unfold B; linarith only [P_le_half hx]
+  have hh' : (s:ℝ)*(B x*(g:ℝ)+14*κ)+(6+4*(Fintype.card t.active:ℝ)*(g:ℝ))*(s:ℝ)^2+4*κ ≤ (s:ℝ)*g+(6+4*(m:ℝ))*(s:ℝ)^2+18*κ := by
+    have hrate : (s:ℝ) ≤ 1 := by exact_mod_cast hs1
+    nlinarith only [mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hb' hg.le) hs',
+      mul_le_mul_of_nonneg_right hsize (sq_nonneg (s:ℝ)),mul_le_mul_of_nonneg_right hrate hκ.1.le]
+  have hcoef0 : 0 ≤ (s:ℝ)*g+(6+4*(m:ℝ))*(s:ℝ)^2+18*κ :=
+    add_nonneg (add_nonneg (mul_nonneg hs' hg.le) (mul_nonneg (by positivity) (sq_nonneg _)))
+      (mul_nonneg (by norm_num) hκ.1.le)
+  have hfinal := mul_le_mul hh' hle h0 hcoef0
+  change _ ≤ _ + _*C0
+  exact (sub_le_iff_le_add'.mp (henergy.trans hfinal))
+
+end
+end UFL.ProgramGlobal

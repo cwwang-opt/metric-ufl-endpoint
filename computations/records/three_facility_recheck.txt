@@ -1,0 +1,7 @@
+Opening polyhedral partition: 8 feasible vertices, 1 nonintegral.
+178 primitive triangle shapes, 2585 exact customer-polyhedron vertices.
+Each shape: all cells, all demand mixtures and nonnegative fees, including heterogeneity.
+Largest exact ratio: (Fraction(7, 6), (1, 1, 1))
+sides (1, 1, 1) exact ratio 7/6 dual mixture 1/12 1/12 1/12 1/4 1/4 1/4 0
+sides (1, 2, 3) exact ratio 19/17 dual mixture 1/34 2/17 3/17 5/17 4/17 5/34 0
+sides (2, 3, 4) exact ratio 49/43 dual mixture 2/43 9/86 6/43 12/43 21/86 8/43 0

@@ -1,0 +1,61 @@
+import UFL.Drift
+import UFL.Opening
+
+/-! The facility-fee calculation for the same edge and pivot laws used by
+the connection drift. Individual Bernoulli columns need not have fixed size. -/
+
+namespace UFL.PhysicalFees
+open Finset {{dependency_root}}.MetricKMedian UFL.Drift UFL.Opening
+
+noncomputable section
+variable {I : Type*} [Fintype I] [DecidableEq I]
+
+def feeChange (g : ℝ) (w : I → ℝ) (ω : Bits I) : Option I → ℝ
+  | none => 0
+  | some h => w h - ∑ i, GraphLaw.edge (graph ω) h i * (g * w i)
+
+theorem feeChange_physical (g : ℝ) (w : I → ℝ) (ω : Bits I) (h : I) :
+    feeChange g w ω (some h) = after g w (graph ω) h - current g w := by
+  unfold feeChange after current
+  have hx : (∑ i, if h ∈ graph ω i then 0 else g * w i) +
+      (∑ i, GraphLaw.edge (graph ω) h i * (g * w i)) = ∑ i, g * w i := by
+    rw [← sum_add_distrib]
+    apply sum_congr rfl
+    intro i _
+    by_cases hh : h ∈ graph ω i <;> simp [GraphLaw.edge, hh]
+  linarith only [hx]
+
+theorem feeChange_row (g : ℝ) (w : I → ℝ) (q : I → I → ℝ)
+    (h0 : ∀ h i, 0 ≤ q h i) (h1 : ∀ h i, q h i ≤ 1) (h : I) :
+    (edgeLaw q h0 h1).expect (fun ω => feeChange g w ω (some h)) =
+    w h - ∑ i, q h i * (g * w i) := by
+  simp only [feeChange, FiniteLaw.expect_sub, FiniteLaw.expect_const,
+    FiniteLaw.expect_sum, FiniteLaw.expect_mul_right, edge_first]
+
+theorem physical_fee_martingale (s g : ℝ) (w : I → ℝ) (q : I → I → ℝ)
+    (h0 : ∀ h i, 0 ≤ q h i) (h1 : ∀ h i, q h i ≤ 1)
+    (hc : ∀ i, ∑ h, g * q h i = 1) (hs : 0 ≤ s) (hg : 0 ≤ g)
+    (budget : (Fintype.card I : ℝ) * (s*g) ≤ 1) :
+    (edgeLaw q h0 h1).expect (fun ω =>
+      (pivotLaw I s g hs hg budget).expect (feeChange g w ω)) = 0 := by
+  have hp (ω : Bits I) : (pivotLaw I s g hs hg budget).expect (feeChange g w ω) =
+      (s*g) * ∑ h, feeChange g w ω (some h) := by
+    rw [FiniteLaw.expect, Fintype.sum_option]
+    simp only [pivotLaw, feeChange, mul_zero, zero_add, Finset.mul_sum]
+  simp_rw [hp, FiniteLaw.expect_mul, FiniteLaw.expect_sum, feeChange_row]
+  have hz : (∑ h, ∑ i, q h i * (g * w i)) = ∑ i, w i := by
+    rw [sum_comm]
+    apply sum_congr rfl
+    intro i _
+    calc
+      _ = ∑ h, (g * q h i) * w i := by
+        apply sum_congr rfl
+        intro h _
+        ring
+      _ = _ := by rw [← sum_mul, hc, one_mul]
+  rw [sum_sub_distrib, hz, sub_self, mul_zero]
+
+end
+end UFL.PhysicalFees
+
+#print axioms UFL.PhysicalFees.physical_fee_martingale

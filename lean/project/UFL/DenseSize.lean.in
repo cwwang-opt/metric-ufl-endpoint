@@ -1,0 +1,38 @@
+import UFL.DenseInput
+import UFL.LPSize
+
+namespace UFL.DenseSize
+open UFL.DensePipeline UFL.ScoreBits {{dependency_root}}.Optimization.LinearProgramming Finset
+
+/-- Dimensions in binary and the sign, numerator and denominator fields of each input
+rational. This quantity does not include a unary padding of the dimensions. -/
+def rowBits (t : Table m n) (j : Fin n) := ∑ i,RAM.ratBits ((t.distances.get j).get i)
+def size (t : Table m n) := 4+m.log2+n.log2+(∑ i,RAM.ratBits (t.fees.get i))+∑ j,rowBits t j
+
+theorem nonempty_field (q : ℚ) : 1 ≤ RAM.ratBits q := by unfold RAM.ratBits; omega
+
+theorem covers (t : Table m n) (h : n=0 ∨ 0 < m) :
+    m ≤ size t ∧ n ≤ size t ∧ (∀ i,Fits (t.fees.get i) (size t)) ∧
+      (∀ j i,Fits ((t.distances.get j).get i) (size t)) := by
+  have single {k : ℕ} (f : Fin k → ℕ) (i : Fin k) : f i ≤ ∑ j,f j :=
+    single_le_sum (fun j _ => Nat.zero_le (f j)) (mem_univ i)
+  have count {k : ℕ} (f : Fin k → ℕ) (hf : ∀ i,1 ≤ f i) : k ≤ ∑ i,f i := by
+    have h' := sum_le_sum (s:=univ) (f:=fun _ : Fin k => 1) (g:=f) (fun i _ => hf i)
+    simpa using h'
+  let fees := ∑ i,RAM.ratBits (t.fees.get i)
+  let rows := ∑ j,rowBits t j
+  have hF : fees ≤ size t := by unfold size fees; omega
+  have hR : rows ≤ size t := by unfold size rows; omega
+  refine ⟨(count _ (fun i => nonempty_field (t.fees.get i))).trans hF,?_,?_,?_⟩
+  · rcases h with h|h
+    · exact h.le.trans (Nat.zero_le _)
+    · have hj (j : Fin n) : 1 ≤ rowBits t j :=
+        (nonempty_field _).trans (single (fun i => RAM.ratBits ((t.distances.get j).get i)) ⟨0,h⟩)
+      exact (count _ hj).trans hR
+  · intro i
+    exact fits_mono (UFL.LPSize.fits_of_bits _) ((single (fun j => RAM.ratBits (t.fees.get j)) i).trans hF)
+  · intro j i
+    exact fits_mono (UFL.LPSize.fits_of_bits _)
+      ((single (fun i => RAM.ratBits ((t.distances.get j).get i)) i).trans ((single (rowBits t) j).trans hR))
+
+end UFL.DenseSize

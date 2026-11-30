@@ -1,0 +1,33 @@
+import UFL.RunPath
+import UFL.GridTrajectory
+
+namespace UFL.GridRounding
+open Finset {{dependency_root}}.MetricKMedian {{dependency_root}}.MetricKMedian.CopyState {{dependency_root}}.MetricKMedian.PhysicalPotential
+open {{dependency_root}}.MetricKMedian.Analytic UFL.RunState UFL.RunCost UFL.RunPath
+noncomputable section
+
+variable {F J X : Type*} [Fintype F] [DecidableEq F] [Fintype J] [DecidableEq J]
+  [PseudoMetricSpace X] {Δ : ℕ}
+
+/-- Conditional only on concrete initial geometric data, with explicit
+discretization error for a *finite* path. This mathematical theorem uses
+supported minimizers; no time bound for finding them is inferred here. -/
+theorem from_grid (A : Finset (Copy (F:=F) Δ)) (S : J → Finset (Copy (F:=F) Δ))
+    (w : F → ℝ) (loc : F → X) (cli : J → X) (R : J → ℝ) (g s : ℝ) (T : ℕ)
+    (hg : 0 < g) (hu : g*(Δ:ℝ)=1) (hs : 0 ≤ s) (hs1 : s ≤ 1)
+    (hbud : (Fintype.card F:ℝ)*s ≤ 1)
+    (hact : 1 ≤ mass g A) (hS : ∀ j, S j ⊆ A) (hm : ∀ j, mass g (S j)=1)
+    (hnear : ∀ j i, i ∈ S j → dist (cli j) (loc i.1) ≤ R j)
+    (hR : ∀ j, 0 ≤ R j) (hw : ∀ f, 0 ≤ w f)
+    (hpayR : ∀ j, R j ≤ Δ * cost g (fun i => dist (cli j) (loc i.1)) (S j)) :
+    ∃ O : Finset F, ∃ f : J → F, (∀ j, f j ∈ O) ∧
+      (∑ i ∈ O, w i)+(∑ j, dist (cli j) (loc (f j))) ≤
+        (∑ i ∈ A,g*w i.1) + ((1+2/Real.exp 1) + 5*Δ*(1-s)^T +
+          T*(s*g+(6+4*(Fintype.card F:ℝ))*s^2)) *
+          ∑ j, cost g (fun i => dist (cli j) (loc i.1)) (S j) := by
+  apply GridTrajectory.from_global_step A S w loc cli R g s T hg hu hs hs1 hbud hact hS hm hnear hR hw hpayR
+  intro t L x hx hx' hL hi
+  exact RunPath.global_step t w loc cli R L S g x s hg hu hs hbud hx hx' hL hR hm hnear hi
+
+end
+end UFL.GridRounding

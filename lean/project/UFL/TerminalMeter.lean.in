@@ -1,0 +1,91 @@
+import UFL.BoundaryLeaves
+import UFL.BoundaryPacking
+import UFL.BoundaryPrepare
+
+/-! The actual terminal set in a single scalar-query trace, including the construction of
+    its ownership balls, integral slots, unserved clients, packing, and representatives. -/
+
+namespace UFL.TerminalMeter
+open Finset UFL.BoundaryMeter UFL.BoundaryRanks
+open scoped BigOperators
+variable {m n D : ℕ} {u : ℚ} {y : Fin m → ℚ} {a d : Fin n → Fin m → ℚ}
+
+def ball (P : Prepare.Data D u y a d) (j : Fin n) : Work (Finset (Fin m)) :=
+  let t := BoundaryMeter.map (call Prod.fst) (items ExecPrepare.code ExecPrepare.code_inj (P.S j))
+  ⟨t.value.toFinset,t.ticks⟩
+
+theorem ball_value (P : Prepare.Data D u y a d) (j : Fin n) :
+    (ball P j).value=ExecTerminal.balls P j := by ext i; simp [ball,map_value,call,items_mem,ExecTerminal.balls]
+
+theorem ball_ticks (P : Prepare.Data D u y a d) (j : Fin n) : (ball P j).ticks=D := by
+  simp only [ball,map_calls,items_length,P.sizes]
+
+@[noinline] def ballTable (P : Prepare.Data D u y a d) : Vector (Work (Finset (Fin m))) n :=
+  Vector.ofFn (ball P)
+
+theorem table_at (P : Prepare.Data D u y a d) (j : Fin n) : (ballTable P).get j=ball P j := by
+  simp [ballTable,Vector.get_eq_getElem]
+
+theorem table_ne (P : Prepare.Data D u y a d) (hD : 0<D) (j : Fin n) :
+    ((ballTable P).get j).value.Nonempty := by rw [table_at,ball_value]; exact ExecTerminal.balls_nonempty P hD j
+
+def budget (m n D : ℕ) := n*D+m*(D*(m*D))+n*m+n*(n*(2*n+2)+n*(m*m))+n*(m*(2*m+2))
+
+def opened (w : Fin m → ℚ) (P : Prepare.Data D u y a d) (hD : 0<D)
+    (A : Finset (Fin m × Fin D)) : Work (Finset (Fin m)) :=
+  let balls := ballTable P
+  let B := fun j ↦ (balls.get j).value
+  let Q := BoundaryLeaves.integralSites A
+  let U := BoundaryLeaves.unserved d P.R Q.value
+  let C := BoundaryPacking.pack P.R B U.value.card U.value
+  let picks := BoundaryMeter.map (BoundaryLeaves.representative w B (table_ne P hD))
+    (items Fin.val Fin.val_injective C.value)
+  ⟨Q.value ∪ picks.value.toFinset,(∑ j,(balls.get j).ticks)+Q.ticks+U.ticks+C.ticks+picks.ticks⟩
+
+private theorem mapped {I : Type*} [DecidableEq I] (s : Finset (Fin n)) (f : Fin n → I) :
+    ((items Fin.val Fin.val_injective s).map f).toFinset=s.image f := by ext i; simp [items_mem]
+
+private theorem rep_congr (w : Fin m → ℚ) {B Z : Fin n → Finset (Fin m)}
+    (hb : ∀ j,(B j).Nonempty) (hz : ∀ j,(Z j).Nonempty) (h : B=Z) :
+    ExecPacking.rep w B hb=ExecPacking.rep w Z hz := by subst Z; rfl
+
+theorem opened_spec (w : Fin m → ℚ) (P : Prepare.Data D u y a d) (hD : 0<D)
+    (A : Finset (Fin m × Fin D)) : (opened w P hD A).value=ExecTerminal.opened w P hD A ∧
+    (opened w P hD A).ticks ≤ budget m n D := by
+  let B := fun j ↦ ((ballTable P).get j).value
+  let Q := BoundaryLeaves.integralSites A
+  let U := BoundaryLeaves.unserved d P.R Q.value
+  let C := BoundaryPacking.pack P.R B U.value.card U.value
+  let picks := BoundaryMeter.map (BoundaryLeaves.representative w B (table_ne P hD))
+    (items Fin.val Fin.val_injective C.value)
+  have qb := BoundaryLeaves.integral_profile A
+  have ub := BoundaryLeaves.unserved_budget d P.R Q.value
+  have hU : U.value.card ≤ n := by simpa using U.value.card_le_univ
+  have hC : C.value.card ≤ n := by simpa using C.value.card_le_univ
+  have hA : A.card ≤ m*D := by simpa using A.card_le_univ
+  have cb := (BoundaryPacking.pack_budget P.R B U.value.card U.value).trans (Nat.mul_le_mul_right _ hU)
+  have pb := BoundaryPrepare.map_ticks_le (BoundaryLeaves.representative w B (table_ne P hD))
+    (items Fin.val Fin.val_injective C.value) (m*(2*m+2))
+    (fun j ↦ (BoundaryLeaves.rep_profile w B (table_ne P hD) j).2)
+  rw [items_length] at pb
+  have pc : picks.ticks ≤ n*(m*(2*m+2)) := pb.trans (Nat.mul_le_mul_right _ hC)
+  have bc : (∑ j : Fin n,((ballTable P).get j).ticks)=n*D := by simp [table_at,ball_ticks]
+  constructor
+  · have he : B=ExecTerminal.balls P := funext (fun j ↦ (congrArg Work.value (table_at P j)).trans (ball_value P j))
+    have hr : (fun j ↦ (BoundaryLeaves.representative w B (table_ne P hD) j).value)=
+        ExecPacking.rep w (ExecTerminal.balls P) (ExecTerminal.balls_nonempty P hD) :=
+      (funext (fun j ↦ (BoundaryLeaves.rep_profile w B (table_ne P hD) j).1)).trans
+        (rep_congr w (table_ne P hD) (ExecTerminal.balls_nonempty P hD) he)
+    have hu : U.value=ExecPacking.unserved d P.R ({{dependency_root}}.MetricKMedian.CopyState.integral D A) :=
+      (BoundaryLeaves.unserved_eq d P.R Q.value).trans (congrArg (ExecPacking.unserved d P.R) qb.1)
+    have hcent := BoundaryPacking.pack_value P.R B U.value.card U.value
+    change C.value=_ at hcent
+    rw [he,hu] at hcent
+    change Q.value ∪ picks.value.toFinset=_
+    simp only [picks,map_value,hr,mapped,hcent,Q,qb.1] <;> rfl
+  · have qc := qb.2.trans (Nat.mul_le_mul_left m (Nat.mul_le_mul_left D hA))
+    change (∑ j : Fin n,((ballTable P).get j).ticks)+Q.ticks+U.ticks+C.ticks+picks.ticks ≤ _
+    rw [bc]
+    exact Nat.add_le_add (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add (le_refl _) qc) ub) cb) pc
+
+end UFL.TerminalMeter

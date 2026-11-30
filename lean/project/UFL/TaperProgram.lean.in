@@ -1,0 +1,134 @@
+import UFL.ScalarProgram
+import UFL.TaperScan
+
+/-! A formula compiler for the complete rational positive-radius search.
+    Each finite sum enumerates the supplied sites; ties and division at zero
+    follow the conventions used by `TaperScan`. -/
+namespace UFL.TaperProgram
+open UFL.ScalarProgram UFL.ScoreBits UFL.RatHeight {{dependency_root}}.MetricKMedian.Taper
+open Finset
+
+def total (f : I → Expr) : List I → Expr
+  | [] => .input 0
+  | i::is => .node .add (f i) (total f is)
+
+theorem total_value [DecidableEq I] (f : I → Expr) (sites : List I) (h : sites.Nodup) :
+    value (total f sites)=∑ i ∈ sites.toFinset, value (f i) := by
+  induction sites with
+  | nil => simp [total,value]
+  | cons i is ih =>
+    rcases List.nodup_cons.mp h with ⟨hn,ht⟩
+    simp [total,value,gate,ih ht,List.toFinset_cons,Finset.sum_insert,hn]
+
+theorem total_full [Fintype I] [DecidableEq I] (f : I → Expr) (sites : List I)
+    (h : sites.Nodup) (ha : ∀ i, i ∈ sites) : value (total f sites)=∑ i, value (f i) := by
+  have hall : sites.toFinset=univ := Finset.ext fun i ↦ by simp [ha]
+  rw [total_value f sites h,hall]
+
+def lower (P d : ℚ) (t : Expr) : Expr :=
+  .node .flag (.node .mul t (.input d)) (.node .sub (.input 1) (.input P))
+
+def middle (P d : ℚ) (t : Expr) : Expr :=
+  .node .mul (.node .sub (.input 1) (lower P d t))
+    (.node .sub (.input 1) (.node .flag (.input 1) (.node .mul t (.input d))))
+
+def a (P d : ℚ) (t : Expr) : Expr :=
+  .node .add (lower P d t) (.node .mul (middle P d t) (.node .div (.input 1) (.input P)))
+
+def b (P d : ℚ) (t : Expr) : Expr :=
+  .node .mul (middle P d t) (.node .div (.input d) (.input P))
+
+theorem coeff_values (P d : ℚ) (t : Expr) :
+    value (a P d t)=aCoef P d (value t) ∧ value (b P d t)=bCoef P d (value t) := by
+  by_cases hL : value t*d ≤ 1-P <;> by_cases hU : 1 ≤ value t*d <;>
+    simp [a,b,lower,middle,value,gate,aCoef,bCoef,hL,hU]
+
+def knots (P : ℚ) (d : I → ℚ) (sites : List I) : List Expr :=
+  .input 0 :: .node .add (.input 1) (total (fun i ↦ .node .div (.input 1) (.input (d i))) sites) ::
+  (sites.map (fun i ↦ .node .div (.node .sub (.input 1) (.input P)) (.input (d i))) ++
+    sites.map (fun i ↦ .node .div (.input 1) (.input (d i))))
+
+def root (g P : ℚ) (d : I → ℚ) (sites : List I) (x y : Expr) : Expr :=
+  let t := Expr.node .div (.node .add x y) (.input 2)
+  .node .div (.node .sub (total (fun i ↦ a P (d i) t) sites) (.node .div (.input 1) (.input g)))
+    (total (fun i ↦ b P (d i) t) sites)
+
+def candidates (g P : ℚ) (d : I → ℚ) (sites : List I) : List Expr :=
+  let ks := knots P d sites
+  ks ++ ks.flatMap (fun x ↦ ks.map (root g P d sites x))
+
+def marginal (P d : ℚ) (q : Expr) : Expr :=
+  .node .low (.input 1) (.node .div (.node .high
+    (.node .sub (.input 1) (.node .mul q (.input d))) (.input 0)) (.input P))
+
+def mass (g P : ℚ) (d : I → ℚ) (sites : List I) (q : Expr) : Expr :=
+  total (fun i ↦ .node .mul (.input g) (marginal P (d i) q)) sites
+
+def accepted (g P : ℚ) (d : I → ℚ) (sites : List I) (q : Expr) : Expr :=
+  let M := mass g P d sites q
+  .node .mul (.node .mul q (.node .sub (.input 1) (.node .flag q (.input 0))))
+    (.node .mul (.node .flag M (.input 1)) (.node .flag (.input 1) M))
+
+def best (g P : ℚ) (d : I → ℚ) (sites : List I) : List Expr → Expr
+  | [] => .input 0
+  | q::qs => .node .high (accepted g P d sites q) (best g P d sites qs)
+
+def search (g P : ℚ) (d : I → ℚ) (sites : List I) : Expr :=
+  best g P d sites (candidates g P d sites)
+
+variable [Fintype I] [DecidableEq I]
+
+theorem knot_values (P : ℚ) (d : I → ℚ) (sites : List I) (hn : sites.Nodup) (ha : ∀ i, i ∈ sites) :
+    (knots P d sites).map value=UFL.TaperScan.knots P d sites := by
+  simp [knots,UFL.TaperScan.knots,value,gate,total_full _ sites hn ha,upper,List.map_map,Function.comp_def]
+
+theorem root_value (g P : ℚ) (d : I → ℚ) (sites : List I) (hn : sites.Nodup) (ha : ∀ i, i ∈ sites)
+    (x y : Expr) : value (root g P d sites x y)=UFL.TaperScan.pairRoot g P d (value x) (value y) := by
+  simp [root,UFL.TaperScan.pairRoot,value,gate,total_full _ sites hn ha,
+    (coeff_values _ _ _).1,(coeff_values _ _ _).2,A,B]
+
+theorem candidate_values (g P : ℚ) (d : I → ℚ) (sites : List I) (hn : sites.Nodup) (ha : ∀ i, i ∈ sites) :
+    (candidates g P d sites).map value=UFL.TaperScan.trials g P d sites := by
+  unfold candidates UFL.TaperScan.trials
+  rw [←knot_values P d sites hn ha]
+  simp [List.map_flatMap,List.flatMap_map,List.map_map,Function.comp_def,root_value _ _ _ sites hn ha]
+
+theorem marginal_value (P d : ℚ) (q : Expr) : value (marginal P d q)=rationalMarginal P d (value q) := rfl
+
+theorem mass_value (g P : ℚ) (d : I → ℚ) (sites : List I) (hn : sites.Nodup) (ha : ∀ i, i ∈ sites)
+    (q : Expr) : value (mass g P d sites q)=rationalMass g P d (value q) := by
+  simp [mass,total_full _ sites hn ha,value,gate,marginal_value,rationalMass]
+
+theorem accepted_value (g P : ℚ) (d : I → ℚ) (sites : List I) (hn : sites.Nodup) (ha : ∀ i, i ∈ sites)
+    (q : Expr) : value (accepted g P d sites q)=
+      if 0 < value q ∧ rationalMass g P d (value q)=1 then value q else 0 := by
+  have hm := mass_value g P d sites hn ha q
+  by_cases hq : value q ≤ 0
+  · simp [accepted,value,gate,hq,not_lt_of_ge hq]
+  · have hp := lt_of_not_ge hq
+    rcases lt_trichotomy (rationalMass g P d (value q)) 1 with hl|he|hr
+    · simp [accepted,value,gate,hm,hq,hp,hl.le,not_le_of_gt hl,ne_of_lt hl]
+    · simp [accepted,value,gate,hm,hq,hp,he]
+    · simp [accepted,value,gate,hm,hq,hp,hr.le,not_le_of_gt hr,ne_of_gt hr]
+
+private theorem best_nonneg (g P : ℚ) (d : I → ℚ) (qs : List ℚ) : 0 ≤ UFL.TaperScan.best g P d qs := by
+  induction qs with
+  | nil => rfl
+  | cons q qs ih => unfold UFL.TaperScan.best; split <;> first | exact ih.trans (le_max_right _ _) | exact ih
+
+theorem best_value (g P : ℚ) (d : I → ℚ) (sites : List I) (hn : sites.Nodup) (ha : ∀ i, i ∈ sites)
+    (qs : List Expr) : value (best g P d sites qs)=UFL.TaperScan.best g P d (qs.map value) := by
+  induction qs with
+  | nil => rfl
+  | cons q qs ih =>
+    change max (value (accepted _ _ _ _ q)) (value (best _ _ _ _ qs)) =
+      UFL.TaperScan.best g P d (value q :: qs.map value)
+    rw [accepted_value _ _ _ sites hn ha,ih]
+    by_cases h : 0 < value q ∧ rationalMass g P d (value q)=1 <;>
+      simp [UFL.TaperScan.best,h,max_eq_right (best_nonneg g P d (qs.map value))]
+
+theorem search_value (g P : ℚ) (d : I → ℚ) (sites : List I) (hn : sites.Nodup) (ha : ∀ i, i ∈ sites) :
+    value (search g P d sites)=UFL.TaperScan.run g P d sites := by
+  simp [search,UFL.TaperScan.run,best_value _ _ _ sites hn ha,candidate_values _ _ _ sites hn ha]
+
+end UFL.TaperProgram

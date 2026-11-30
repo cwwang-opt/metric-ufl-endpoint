@@ -1,0 +1,58 @@
+import UFL.RunState
+
+namespace UFL.RunCost
+open Finset {{dependency_root}}.MetricKMedian {{dependency_root}}.MetricKMedian.CopyState {{dependency_root}}.MetricKMedian.PhysicalPotential
+open UFL.RunState UFL.Drift UFL.SupportedCopy UFL.JointStep UFL.PhysicalFees
+
+noncomputable section
+variable {F J X : Type*} [Fintype F] [DecidableEq F] [Fintype J] [PseudoMetricSpace X] {Δ : ℕ}
+
+theorem step_eq (t : State F J Δ) (w : F → ℝ) (loc : F → X) (cli : J → X)
+    (reserve a : J → ℝ) (x s : ℝ) {g p : ℝ}
+    (G : Taper.GraphData Δ g p (fun i:t.active => loc i.val.1) (own Δ t.active))
+    (ω : Bits t.active) (z : Option t.active)
+    (hw : 0<(edgeLaw G.marginal G.marginal_nonneg G.marginal_le_one).weight ω)
+    (hunit : g*(Δ:ℝ)=1) (hlive : ∀ j, t.tracked j ⊆ t.active) :
+    energy (advance t loc cli a ω z) w loc cli (x*Real.exp (-s)) g reserve -
+      energy t w loc cli x g (fun j => reserve j*(1-s)) =
+    totalChange x s g (fun i:t.active => w i.val.1) (fun i:t.active => loc i.val.1)
+      cli (fun j => localSet t.active (t.tracked j)) t.cap a reserve ω z := by
+  let A := t.active
+  let d := fun j (i:F × Fin Δ) => dist (cli j) (loc i.1)
+  let S := fun j => localSet A (t.tracked j)
+  let next := advance t loc cli a ω z
+  let pt := fun j => postAt (a j) (t.cap j) (fun i:A => d j i.val) (S j) ω z
+  have oldH (j) : potential x g (fun i:A => d j i.val) (S j) (t.cap j) =
+      potential x g (d j) (t.tracked j) (t.cap j) :=
+    localSet_potential A (t.tracked j) (hlive j) x g _ _
+  have oldY (j) : mass g (S j) = mass g (t.tracked j) := localSet_mass _ _ (hlive j) _
+  have newH (j) : potential (x*Real.exp (-s)) g (d j) (next.tracked j) (next.cap j) =
+      potential (x*Real.exp (-s)) g (fun i:A => d j i.val) (pt j).1 (pt j).2 := by
+    cases z with
+    | none => exact (localSet_potential A _ (hlive j) _ _ _ _).symm
+    | some h => exact image_potential A _ _ _ _ _
+  have newY (j) : mass g (next.tracked j) = mass g (pt j).1 := by
+    cases z with
+    | none => exact (oldY j).symm
+    | some h => exact image_mass A _ _
+  have fee : (∑ i ∈ next.active, g*w i.1) - (∑ i ∈ A, g*w i.1) =
+      feeChange g (fun i:A => w i.val.1) ω z := by
+    cases z with
+    | none => exact sub_self _
+    | some h => exact (feeChange_slots A loc G ω hw h w hunit).symm
+  unfold energy totalChange
+  rw [show ∀ A B C D : ℝ, (A+B)-(C+D)=(A-C)+(B-D) by intros; ring, fee,← sum_sub_distrib]
+  congr 1
+  apply sum_congr rfl
+  intro j _
+  change potential _ g (d j) (next.tracked j) (next.cap j) + _*mass g (next.tracked j) -
+      (potential x g (d j) _ _ + _) = _
+  rw [newH,newY]
+  unfold deltaAt
+  change _ = (potential _ g _ (pt j).1 (pt j).2 - potential x g _ (S j) (t.cap j)) +
+    reserve j*(mass g (pt j).1 - (1-s)*mass g (S j))
+  rw [oldH,oldY]
+  ring
+
+end
+end UFL.RunCost

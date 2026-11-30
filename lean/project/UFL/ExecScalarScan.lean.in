@@ -1,0 +1,51 @@
+import UFL.TerminalSeedCertificate
+import UFL.ExecEndpoint
+import UFL.EndpointConstant
+
+/-! Cost interpretation of the computed final state and of the actual full scale scan. -/
+
+open Finset
+open scoped BigOperators
+
+namespace UFL.ExecPipeline
+open UFL.RationalProblem UFL.LPMatrix UFL.LPInterface
+open {{dependency_root}}.MetricKMedian.PhysicalPotential
+
+variable {m n : ℕ}
+
+attribute [local irreducible] runState seed stateFrom ExecTerminal.opened SetGreedy.openedCost SetGreedy.near
+  Complexity.grid Complexity.rounds Complexity.stepDen PrepParams.inverse
+
+def fractionalCost (p : Instance m n) (v : Var m n → ℚ) : ℚ :=
+  (∑ i,p.fee i*v (.inl i)) + ∑ j,∑ i,v (.inr (j,i))*p.d j i
+
+theorem fractional_eq (p : Instance m n) (v : Var m n → ℚ) (hv : feasible v) :
+    (fractionalCost p v:ℝ)=(openLP (input p v hv):ℝ)+(connLP (input p v hv):ℝ) := by
+  exact Rat.cast_add _ _
+
+theorem stateCost_cast (p : Instance m n) (s : SetGreedy.State m) :
+    (stateCost p s:ℝ)=SetGreedy.openedCost (fun i ↦ (p.fee i:ℝ)) s +
+      ∑ j,SetGreedy.near (fun j i ↦ (p.d j i:ℝ)) s j := by
+  simp only [stateCost,SetGreedy.openedCost,Rat.cast_add,Rat.cast_sum,GreedyRat.near_eq]
+
+theorem scan_bound_of_weak (p : Instance m n) (v : Var m n → ℚ) (hv : feasible v) (hm : 0 < m) (hn : 0 < n)
+    (P : Prepared p v) (bound : ∀ w : Fin m → ℚ,(∀ i,0 ≤ w i) →
+      TerminalSeedCertificate.Valid (input p v hv) w (seed p P hm w)) :
+    (stateCost p (scan p P hm):ℝ) ≤
+      (EndpointConstant.rho-(1/200)/((m+1:ℕ):ℝ))*(fractionalCost p v:ℝ) := by
+  let z := EndpointConstant.z
+  have hroot : 1+z = 1+2*Real.exp (-(1+z)) := EndpointConstant.fixed_point
+  obtain ⟨hzlo,hzhi⟩ := Scalar.root_bracket EndpointConstant.root_eq
+  obtain ⟨k,hk,hd,hlo,hhi⟩ := ScaleGrid.covers (m+1) (by omega) z (by dsimp [z]; linarith) hzhi.le
+  let δ := ScaleGrid.factor (m+1) k
+  let w := fun i ↦ δ*p.fee i
+  have hw (i) : 0 ≤ w i := mul_nonneg (by linarith only [hd]) (p.fee0 i)
+  have hs := bound w hw
+  have ha := ExecEndpoint.from_weak (input p v hv) δ z (seed p P hm w) (by exact_mod_cast hd)
+    hroot hlo hhi hs
+  calc
+    _ ≤ (stateCost p (candidate p P hm k):ℝ) := Rat.cast_mono (scan_le p P hm k hk)
+    _ ≤ _ := by rw [stateCost_cast,fractional_eq p v hv]; exact ha
+
+
+end UFL.ExecPipeline

@@ -1,0 +1,98 @@
+import UFL.PhysicalStep
+import UFL.PhysicalFees
+
+namespace UFL.SupportedCopy
+open Finset {{dependency_root}}.MetricKMedian {{dependency_root}}.MetricKMedian.CopyState UFL.PhysicalStep UFL.PhysicalFees UFL.Drift
+
+noncomputable section
+variable {I : Type*} [Fintype I] [DecidableEq I]
+
+theorem bern_supported (q : I → I → ℝ) (h0 : ∀ h i, 0 ≤ q h i)
+    (h1 : ∀ h i, q h i ≤ 1) (ω : Bits I) (hw : 0 < (edgeLaw q h0 h1).weight ω)
+    (h i : I) :
+    (ω (h,i) = true → 0 < q h i) ∧ (q h i = 1 → ω (h,i) = true) := by
+  have hnon : (bern (q h i) (h0 _ _) (h1 _ _)).weight (ω (h,i)) ≠ 0 := by
+    intro hz
+    have hprod : (edgeLaw q h0 h1).weight ω = 0 := by
+      apply Finset.prod_eq_zero (mem_univ (h,i))
+      exact hz
+    exact hw.ne' hprod
+  cases hb : ω (h,i) <;> simp_all [bern,FiniteLaw.mix,FiniteLaw.dirac]
+  · intro hq
+    exact hnon (by rw [hq, sub_self])
+  · exact lt_of_le_of_ne (h0 h i) (fun he => hnon he.symm)
+
+/-- A row produced by deterministic conditioning extends to a supported
+full graph. No algorithm needs to sample or enumerate the unused rows. -/
+theorem extend_row (q : I → I → ℝ) (h0 : ∀ h i, 0 ≤ q h i)
+    (h1 : ∀ h i, q h i ≤ 1) (h : I) (row : I → Bool)
+    (yes : ∀ i, row i=true → 0<q h i) (no : ∀ i, row i=false → q h i<1) :
+    ∃ ω : Bits I, 0<(edgeLaw q h0 h1).weight ω ∧ ∀ i, ω (h,i) = row i := by
+  classical
+  let ω : Bits I := fun e => if e.1=h then row e.2 else decide (q e.1 e.2=1)
+  refine ⟨ω,?_,fun i => by simp [ω]⟩
+  apply Finset.prod_pos
+  rintro ⟨k,i⟩ _
+  by_cases hk : k=h
+  · subst k
+    cases hi : row i with
+    | false => simpa [ω,hi,bern,FiniteLaw.mix,FiniteLaw.dirac] using sub_pos.mpr (no i hi)
+    | true => simpa [ω,hi,bern,FiniteLaw.mix,FiniteLaw.dirac] using yes i hi
+  · by_cases hq : q k i = 1
+    · simp [ω,hk,hq,bern,FiniteLaw.mix,FiniteLaw.dirac]
+    · have hp := sub_pos.mpr (lt_of_le_of_ne (h1 k i) hq)
+      simpa [ω,hk,hq,bern,FiniteLaw.mix,FiniteLaw.dirac] using hp
+
+variable {F X : Type*} [DecidableEq F] [Fintype F] [PseudoMetricSpace X] {Δ : ℕ}
+
+/-- A supported graph row respects both forced own-facility resets and the
+backup invariant, including collocated facilities having distinct fees. -/
+theorem support_rules (A : Finset (Copy (F:=F) Δ)) (loc : F → X)
+    {g p : ℝ} (G : Taper.GraphData Δ g p (fun i:A => loc i.val.1) (own Δ A))
+    (ω : Bits A) (hw : 0 < (edgeLaw G.marginal G.marginal_nonneg G.marginal_le_one).weight ω) (h : A) :
+    (∀ i : A, i.val.1 = h.val.1 → ω (h,i) = true) ∧
+    (∀ i : A, ω (h,i) = true → 0 < G.marginal h i) ∧
+    integral Δ A ⊆ integral Δ (pivotNext A h (fun i => ω (h,i))) := by
+  have hbit := bern_supported G.marginal G.marginal_nonneg G.marginal_le_one ω hw h
+  refine ⟨fun i he => (hbit i).2 (G.own_certain i h ((mem_own Δ A i h).mpr he.symm)),
+    fun i => (hbit i).1, ?_⟩
+  exact pivot_integral A h _ (fun i he hfull => positive_same A loc G i h hfull ((hbit i).1 he))
+
+theorem survivors_sum (A : Finset (Copy (F:=F) Δ)) (row : A → Bool) (w : F → ℝ) (g : ℝ) :
+    (∑ a ∈ A \ erased A row, g*w a.1) =
+    ∑ i : A, if row i = true then 0 else g*w i.val.1 := by
+  let S := A.attach.filter (fun i => row i ≠ true)
+  have hid : S.image Subtype.val = A \ erased A row := by
+    ext a
+    constructor
+    · rintro ha
+      obtain ⟨i,hi,rfl⟩ := mem_image.mp ha
+      exact mem_sdiff.mpr ⟨i.2,fun he => (mem_filter.mp hi).2 ((erased_mem A row i).mp he)⟩
+    · intro ha
+      let i : A := ⟨a,(mem_sdiff.mp ha).1⟩
+      exact mem_image.mpr ⟨i,mem_filter.mpr ⟨mem_attach _ _,fun he =>
+        (mem_sdiff.mp ha).2 ((erased_mem A row i).mpr he)⟩,rfl⟩
+  rw [← hid, sum_image (fun _ _ _ _ e => Subtype.ext e)]
+  simp [S,sum_filter]
+  apply sum_congr rfl
+  intro i _
+  cases row i <;> simp
+
+theorem feeChange_slots (A : Finset (Copy (F:=F) Δ)) (loc : F → X)
+    {g p : ℝ} (G : Taper.GraphData Δ g p (fun i:A => loc i.val.1) (own Δ A))
+    (ω : Bits A) (hw : 0 < (edgeLaw G.marginal G.marginal_nonneg G.marginal_le_one).weight ω) (h : A)
+    (w : F → ℝ) (hunit : g*(Δ:ℝ)=1) :
+    feeChange g (fun i : A => w i.val.1) ω (some h) =
+      (∑ a ∈ pivotNext A h (fun i => ω (h,i)), g*w a.1) - ∑ a ∈ A, g*w a.1 := by
+  rw [feeChange_physical, weighted_next A h _ w g hunit (support_rules A loc G ω hw h).1,
+    survivors_sum]
+  have hcur : UFL.Opening.current g (fun i : A => w i.val.1) = ∑ a ∈ A, g*w a.1 := by
+    exact A.sum_attach (fun a => g*w a.1)
+  rw [hcur]
+  simp [UFL.Opening.after, graph, add_comm]
+
+end
+end UFL.SupportedCopy
+
+#print axioms UFL.SupportedCopy.extend_row
+#print axioms UFL.SupportedCopy.feeChange_slots

@@ -1,0 +1,97 @@
+import UFL.ExecPhysical
+import UFL.ProgramPath
+import UFL.RunAccuracy
+
+/-! The actual finite rational controller discharges the terminal-cost contract. -/
+
+open Finset
+open scoped BigOperators
+
+namespace UFL.ExecPipeline
+open UFL.RationalProblem UFL.LPMatrix UFL.MetricFeatures
+open {{dependency_root}}.MetricKMedian.PhysicalPotential
+
+variable {m n : ℕ}
+
+attribute [local irreducible] Complexity.grid Complexity.rounds Complexity.stepDen PrepParams.inverse
+  RationalRun.run RunCache.runCached RationalRun.start runState
+
+theorem actual_finish (p : Instance m n) (v : Var m n → ℚ) (hv : feasible v) (hm : 0 < m)
+    (P : Prepared p v) (w : Fin m → ℚ) : TerminalBound p v hv P w := by
+  let q := input p v hv
+  let U := PrepParams.inverse m
+  let D := gridSize m
+  let T := Complexity.rounds m U
+  let g : ℚ := 1/D
+  let s : ℚ := 1/(Complexity.stepDen m U:ℚ)
+  let κ := (NumericSchedule.tolerance U T:ℝ)
+  let V := fun j ↦ cost (g:ℝ) (fun i : Fin m × Fin D ↦ (p.d j i.1:ℝ)) (P.S j)
+  let t := physical p P w
+  let x := Real.exp (-(s:ℝ)) ^ T
+  have hU : 0 < U := by
+    dsimp only [U]
+    unfold PrepParams.inverse
+    exact Nat.mul_pos (by decide) (Nat.succ_pos m)
+  obtain ⟨hD,_,_,_,_,_,hden,hmd⟩ := PrepParams.parameters m hm
+  have hDr : (0:ℝ) < D := by exact_mod_cast hD
+  have hdq : (0:ℚ) < Complexity.stepDen m U := by exact_mod_cast hden
+  have hdr : (0:ℝ) < Complexity.stepDen m U := by exact_mod_cast hden
+  have hgcast : (g:ℝ) = 1/(D:ℝ) := by simp only [g,Rat.cast_div,Rat.cast_natCast,Rat.cast_one]
+  have hscast : (s:ℝ) = 1/(Complexity.stepDen m U:ℝ) := by simp only [s,Rat.cast_div,Rat.cast_natCast,Rat.cast_one]
+  have hg : 0 < (g:ℝ) := by rw [hgcast]; exact one_div_pos.mpr hDr
+  have unit : (g:ℝ)*(D:ℝ)=1 := by rw [hgcast]; field_simp [hDr.ne']
+  have hs : 0 ≤ s := (one_div_pos.mpr hdq).le
+  have hs1 : s ≤ 1 := (div_le_one hdq).mpr (by exact_mod_cast hden)
+  have hb : (m:ℝ)*(s:ℝ) ≤ 1 := by
+    rw [hscast,mul_one_div]
+    exact (div_le_one hdr).mpr (by exact_mod_cast hmd)
+  have hcard : (D:ℝ) ≤ (P.A.card:ℝ) := by exact_mod_cast P.count
+  have hA : 1 ≤ mass (g:ℝ) P.A := unit.symm.le.trans (mul_le_mul_of_nonneg_left hcard hg.le)
+  have hmass (j) : mass (g:ℝ) (P.S j)=1 := by rw [mass,P.sizes,unit]
+  have hnear (j i) (hi : i ∈ P.S j) :
+      dist (rationalCustomer p.d j) (facilityCoordinates p.d i.1) ≤ (P.R j:ℝ) := by
+    rw [coords p]; exact_mod_cast P.near j i hi
+  have hrad (j) : (P.R j:ℝ) ≤ (D:ℝ)*V j := by
+    have hh : (P.R j:ℝ) ≤ ∑ i ∈ P.S j,(p.d j i.1:ℝ) := by exact_mod_cast P.radius_sum j
+    apply hh.trans_eq
+    dsimp only [V,cost]
+    rw [mul_sum]
+    apply sum_congr rfl
+    intro i _
+    rw [←mul_assoc,mul_comm (D:ℝ) (g:ℝ),unit,one_mul]
+  let certificate (st : RunState.State (Fin m) (Fin n) D) : Prop :=
+    RunState.Inv q.loc q.cli (fun j ↦ (P.R j:ℝ)) P.S (g:ℝ) st ∧
+    RunCost.energy st (fun i ↦ (w i:ℝ)) q.loc q.cli x (g:ℝ) (fun j ↦ 5*(P.R j:ℝ)) ≤
+      (∑ i ∈ P.A,(g:ℝ)*(w i.1:ℝ)) +
+      (1+2/Real.exp 1+5*(D:ℝ)*(1-(s:ℝ))^T+
+       (T:ℝ)*((s:ℝ)*(g:ℝ)+(6+4*(m:ℝ))*(s:ℝ)^2+18*κ))*(∑ j,V j)
+  let old := ProgramGeometry.liftState (RationalRun.run p.d w P.R g s (NumericSchedule.degree U T) T
+      (RationalRun.start P.A P.S P.R) T)
+  have raw : certificate old := ProgramPath.finish P.A P.S p.d w P.R g s U T hU (coords p) hg unit hs hs1 hb
+    P.radius_nonneg hmass hA P.subset hnear hrad
+  have te : old = t := congrArg (fun a : RationalRun.State m n D ↦ ProgramGeometry.liftState a)
+    (runState_eq p P w).symm
+  obtain ⟨hi,he⟩ := Eq.mp (congrArg certificate te) raw
+  have hnum : 5*(D:ℝ)*(1-(s:ℝ))^T+(T:ℝ)*((s:ℝ)*(g:ℝ)+(6+4*(m:ℝ))*(s:ℝ)^2+18*κ) ≤ 1/(8*(U:ℝ)) := by
+    rw [hgcast,hscast]
+    exact RunAccuracy.full_budget m U hm hU
+  have hsmall : (eps m:ℝ)/8 = 1/(8*(U:ℝ)) := by
+    simp only [eps,U,Rat.cast_div,Rat.cast_natCast,Rat.cast_one,div_div]
+    rw [mul_comm]
+  have hcoef : 1+2/Real.exp 1+5*(D:ℝ)*(1-(s:ℝ))^T+
+      (T:ℝ)*((s:ℝ)*(g:ℝ)+(6+4*(m:ℝ))*(s:ℝ)^2+18*κ) ≤ 1+2/Real.exp 1+(eps m:ℝ)/8 := by
+    rw [hsmall]; linarith only [hnum]
+  have hV : 0 ≤ ∑ j,V j := sum_nonneg (fun j _ ↦ cost_nonneg hg.le (fun i _ ↦ by exact_mod_cast p.d0 j i.1))
+  have hbound : RunCost.energy t (fun i ↦ (w i:ℝ)) q.loc q.cli x (g:ℝ) (fun j ↦ 5*(P.R j:ℝ)) ≤
+      (∑ i ∈ P.A,(g:ℝ)*(w i.1:ℝ)) + (1+2/Real.exp 1+(eps m:ℝ)/8)*(∑ j,V j) :=
+    he.trans (add_le_add le_rfl (mul_le_mul_of_nonneg_right hcoef hV))
+  have hc : (∑ j,V j)=∑ j,∑ i ∈ P.S j,(g:ℝ)*dist (q.cli j) (q.loc i.1) := by
+    simp only [V,cost,q.metric]
+    rfl
+  rw [hc,hgcast] at hbound
+  refine ⟨?_,x,hbound⟩
+  simpa only [hgcast] using hi
+
+#print axioms UFL.ExecPipeline.actual_finish
+
+end UFL.ExecPipeline

@@ -1,0 +1,536 @@
+{
+  "family": "Prime projective planes, distinct positive fees",
+  "runs": [
+    {
+      "q": 2,
+      "facilities": 7,
+      "clients": 7,
+      "fractions_per_incident_edge": "1/3",
+      "distinct_fees": 7,
+      "min_fee": "31/215040",
+      "max_fee": "151/1008000",
+      "fractional_facility_cost": "5503/16128000",
+      "fractional_connection_cost": "7",
+      "exact_lp": "112901503/16128000",
+      "exact_ip": "37634347/5376000",
+      "optimal_sites": [
+        0,
+        2,
+        4
+      ],
+      "brute_force_optimum_checked": true,
+      "theorem_grid": 17179869184,
+      "nominal_rounds": 114912000000,
+      "step_size": "1/2052000000",
+      "scale": "836705/524288",
+      "target_interval": [
+        "26550565923337459185693604243135157/2184920340336285455023184281600000",
+        "215723348127116855864026527221/17752477765232319319244800000"
+      ],
+      "eta": "1/8000",
+      "impossible_opening_sizes": [
+        1
+      ],
+      "first_weak_certificate": 2,
+      "history": [
+        {
+          "step": 0,
+          "open_sites": [
+            0
+          ],
+          "open_cost": "31/215040",
+          "connection_cost": "15",
+          "total_cost": "3225631/215040",
+          "weighted_cost": "338233862131/22548578304",
+          "weak_bound_proved": false,
+          "strict_failure_proved": true
+        },
+        {
+          "step": 1,
+          "open_sites": [
+            0
+          ],
+          "open_cost": "31/215040",
+          "connection_cost": "15",
+          "total_cost": "3225631/215040",
+          "weighted_cost": "338233862131/22548578304",
+          "weak_bound_proved": false,
+          "strict_failure_proved": true,
+          "pivot_site": 0,
+          "physical_bits_fixed": 34360597386,
+          "candidate_pivot_classes": 10
+        },
+        {
+          "step": 2,
+          "open_sites": [
+            0,
+            3
+          ],
+          "open_cost": "4667/16128000",
+          "connection_cost": "11",
+          "total_cost": "177412667/16128000",
+          "weighted_cost": "18603358081247/1691143372800",
+          "weak_bound_proved": true,
+          "strict_failure_proved": false,
+          "pivot_site": 3,
+          "physical_bits_fixed": 28633401646,
+          "candidate_pivot_classes": 9
+        }
+      ],
+      "returned_sites": [
+        0,
+        3,
+        5
+      ],
+      "free_openings": [],
+      "augmentations": [
+        [
+          5,
+          "460800/17"
+        ]
+      ],
+      "returned_cost": "12544783/1792000",
+      "exact_output_over_lp": "112903047/112901503",
+      "exact_output_over_opt": "37634349/37634347",
+      "wall_seconds": 0.093
+    },
+    {
+      "q": 3,
+      "facilities": 13,
+      "clients": 13,
+      "fractions_per_incident_edge": "1/4",
+      "distinct_fees": 13,
+      "min_fee": "262729/3407872000",
+      "max_fee": "527/6656000",
+      "fractional_facility_cost": "860159/3407872000",
+      "fractional_connection_cost": "13",
+      "exact_lp": "44303196159/3407872000",
+      "exact_ip": "340795329/26214400",
+      "optimal_sites": [
+        0,
+        3,
+        6,
+        9
+      ],
+      "brute_force_optimum_checked": true,
+      "theorem_grid": 68719476736,
+      "nominal_rounds": 371700000000,
+      "step_size": "1/6300000000",
+      "scale": "3340551/2097152",
+      "target_interval": [
+        "506540194884546452840016348521875218147459/22446857773577080728456679722582016000000",
+        "1148617221960422795550600682381965178893/50899904248474105959835271954432000000"
+      ],
+      "eta": "1/14000",
+      "impossible_opening_sizes": [
+        1,
+        2
+      ],
+      "first_weak_certificate": 3,
+      "history": [
+        {
+          "step": 0,
+          "open_sites": [
+            0
+          ],
+          "open_cost": "262729/3407872000",
+          "connection_cost": "31",
+          "total_cost": "105644294729/3407872000",
+          "weighted_cost": "221552470656487679/7146825580544000",
+          "weak_bound_proved": false,
+          "strict_failure_proved": true
+        },
+        {
+          "step": 1,
+          "open_sites": [
+            0
+          ],
+          "open_cost": "262729/3407872000",
+          "connection_cost": "31",
+          "total_cost": "105644294729/3407872000",
+          "weighted_cost": "221552470656487679/7146825580544000",
+          "weak_bound_proved": false,
+          "strict_failure_proved": true,
+          "pivot_site": 0,
+          "physical_bits_fixed": 206161375380,
+          "candidate_pivot_classes": 17
+        },
+        {
+          "step": 2,
+          "open_sites": [
+            0,
+            5
+          ],
+          "open_cost": "525981/3407872000",
+          "connection_cost": "25",
+          "total_cost": "85197325981/3407872000",
+          "weighted_cost": "178672396579955531/7146825580544000",
+          "weak_bound_proved": false,
+          "strict_failure_proved": true,
+          "pivot_site": 5,
+          "physical_bits_fixed": 188980279041,
+          "candidate_pivot_classes": 16
+        },
+        {
+          "step": 3,
+          "open_sites": [
+            0,
+            5,
+            7
+          ],
+          "open_cost": "790271/3407872000",
+          "connection_cost": "19",
+          "total_cost": "64750358271/3407872000",
+          "weighted_cost": "135792325970915321/7146825580544000",
+          "weak_bound_proved": true,
+          "strict_failure_proved": false,
+          "pivot_site": 7,
+          "physical_bits_fixed": 171800164426,
+          "candidate_pivot_classes": 16
+        }
+      ],
+      "returned_sites": [
+        0,
+        5,
+        7,
+        11
+      ],
+      "free_openings": [],
+      "augmentations": [
+        [
+          11,
+          "106496000/1389"
+        ]
+      ],
+      "returned_cost": "44303392959/3407872000",
+      "exact_output_over_lp": "14767797653/14767732053",
+      "exact_output_over_opt": "2109685379/2109685370",
+      "wall_seconds": 0.534
+    },
+    {
+      "q": 5,
+      "facilities": 31,
+      "clients": 31,
+      "fractions_per_incident_edge": "1/6",
+      "distinct_fees": 31,
+      "min_fee": "17183717721/532575944704000",
+      "max_fee": "519/15872000",
+      "fractional_facility_cost": "801011400703/4793183502336000",
+      "fractional_connection_cost": "31",
+      "exact_lp": "148589489583816703/4793183502336000",
+      "exact_ip": "12382468202736299/399431958528000",
+      "optimal_sites": [
+        0,
+        5,
+        10,
+        15,
+        20,
+        25
+      ],
+      "brute_force_optimum_checked": false,
+      "theorem_grid": 1099511627776,
+      "nominal_rounds": 2196480000000,
+      "step_size": "1/34320000000",
+      "scale": "6671713/4194304",
+      "target_interval": [
+        "33653592120264247115941716911868832955211475856219/625417994091751878051075371400317965959168000000",
+        "76312000272708043346474967548108610208137215413/1418181392498303578336411829032804417536000000"
+      ],
+      "eta": "1/32000",
+      "impossible_opening_sizes": [
+        1,
+        2,
+        3
+      ],
+      "first_weak_certificate": 4,
+      "history": [
+        {
+          "step": 0,
+          "open_sites": [
+            0
+          ],
+          "open_cost": "17183717721/532575944704000",
+          "connection_cost": "81",
+          "total_cost": "43138668704741721/532575944704000",
+          "weighted_cost": "180936733274069954822073/2233785415175766016000",
+          "weak_bound_proved": false,
+          "strict_failure_proved": true
+        },
+        {
+          "step": 1,
+          "open_sites": [
+            0
+          ],
+          "open_cost": "17183717721/532575944704000",
+          "connection_cost": "81",
+          "total_cost": "43138668704741721/532575944704000",
+          "weighted_cost": "180936733274069954822073/2233785415175766016000",
+          "weak_bound_proved": false,
+          "strict_failure_proved": true,
+          "pivot_site": 0,
+          "physical_bits_fixed": 5497592498850,
+          "candidate_pivot_classes": 37
+        },
+        {
+          "step": 2,
+          "open_sites": [
+            0,
+            9
+          ],
+          "open_cost": "34371167721/532575944704000",
+          "connection_cost": "71",
+          "total_cost": "37812926445151721/532575944704000",
+          "weighted_cost": "158598993792045896512073/2233785415175766016000",
+          "weak_bound_proved": false,
+          "strict_failure_proved": true,
+          "pivot_site": 9,
+          "physical_bits_fixed": 5314332543561,
+          "candidate_pivot_classes": 36
+        },
+        {
+          "step": 3,
+          "open_sites": [
+            0,
+            9,
+            13
+          ],
+          "open_cost": "154698248659/1597727834112000",
+          "connection_cost": "61",
+          "total_cost": "97461552579080659/1597727834112000",
+          "weighted_cost": "408783763079481836410867/6701356245527298048000",
+          "weak_bound_proved": false,
+          "strict_failure_proved": true,
+          "pivot_site": 13,
+          "physical_bits_fixed": 5131079460266,
+          "candidate_pivot_classes": 36
+        },
+        {
+          "step": 4,
+          "open_sites": [
+            0,
+            9,
+            13,
+            17
+          ],
+          "open_cost": "618983317373/4793183502336000",
+          "connection_cost": "51",
+          "total_cost": "244452977602453373/4793183502336000",
+          "weighted_cost": "1025311635244721901913949/20104068736581894144000",
+          "weak_bound_proved": true,
+          "strict_failure_proved": false,
+          "pivot_site": 17,
+          "physical_bits_fixed": 4947826376971,
+          "candidate_pivot_classes": 36
+        }
+      ],
+      "returned_sites": [
+        0,
+        9,
+        13,
+        17,
+        21,
+        29
+      ],
+      "free_openings": [],
+      "augmentations": [
+        [
+          21,
+          "23965917511680000/77578637377"
+        ],
+        [
+          29,
+          "45711360000/148511"
+        ]
+      ],
+      "returned_cost": "49529872812692821/1597727834112000",
+      "exact_output_over_lp": "148589618438078463/148589489583816703",
+      "exact_output_over_opt": "49529872812692821/49529872810945196",
+      "wall_seconds": 3.578
+    },
+    {
+      "q": 7,
+      "facilities": 57,
+      "clients": 57,
+      "fractions_per_incident_edge": "1/8",
+      "distinct_fees": 57,
+      "min_fee": "18447311456339771521/1051464412201444442112000",
+      "max_fee": "33023/1867776000",
+      "fractional_facility_cost": "26315433342651282227/210292882440288888422400",
+      "fractional_connection_cost": "57",
+      "exact_lp": "11986720614529809291359027/210292882440288888422400",
+      "exact_ip": "29966809606775055476326403/525732206100722221056000",
+      "optimal_sites": [
+        0,
+        7,
+        14,
+        21,
+        28,
+        35,
+        42,
+        49
+      ],
+      "brute_force_optimum_checked": false,
+      "theorem_grid": 8796093022208,
+      "nominal_rounds": 8028012000000,
+      "step_size": "1/118059000000",
+      "scale": "13336885/8388608",
+      "target_interval": [
+        "560040434746342072962197502797440375295690063340960099823/5660436788591588648646525597220975005286436532387840000",
+        "140588662854711904679532195697788656059712941145364504049/1420956755813797563657680855063182869377985722449920000"
+      ],
+      "eta": "1/58000",
+      "impossible_opening_sizes": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "first_weak_certificate": 6,
+      "history": [
+        {
+          "step": 0,
+          "open_sites": [
+            0
+          ],
+          "open_cost": "18447311456339771521/1051464412201444442112000",
+          "connection_cost": "155",
+          "total_cost": "162977002338535344867131521/1051464412201444442112000",
+          "weighted_cost": "273430055383092658695554803346417/1764064555981666891731252019200",
+          "weak_bound_proved": false,
+          "strict_failure_proved": true
+        },
+        {
+          "step": 1,
+          "open_sites": [
+            0
+          ],
+          "open_cost": "18447311456339771521/1051464412201444442112000",
+          "connection_cost": "155",
+          "total_cost": "162977002338535344867131521/1051464412201444442112000",
+          "weighted_cost": "273430055383092658695554803346417/1764064555981666891731252019200",
+          "weak_bound_proved": false,
+          "strict_failure_proved": true,
+          "pivot_site": 0,
+          "physical_bits_fixed": 61572863475704,
+          "candidate_pivot_classes": 65
+        },
+        {
+          "step": 2,
+          "open_sites": [
+            0,
+            56
+          ],
+          "open_cost": "37037607768171757697/1051464412201444442112000",
+          "connection_cost": "141",
+          "total_cost": "148256519158011434509549697/1051464412201444442112000",
+          "weighted_cost": "248733201186678127576785065257969/1764064555981666891731252019200",
+          "weak_bound_proved": false,
+          "strict_failure_proved": true,
+          "pivot_site": 56,
+          "physical_bits_fixed": 60473348056495,
+          "candidate_pivot_classes": 64
+        },
+        {
+          "step": 3,
+          "open_sites": [
+            0,
+            1,
+            56
+          ],
+          "open_cost": "55484923657188327811/1051464412201444442112000",
+          "connection_cost": "127",
+          "total_cost": "133536035834507101336551811/1051464412201444442112000",
+          "weighted_cost": "224036346608880905189899277960147/1764064555981666891731252019200",
+          "weak_bound_proved": false,
+          "strict_failure_proved": true,
+          "pivot_site": 1,
+          "physical_bits_fixed": 59373620317038,
+          "candidate_pivot_classes": 57
+        },
+        {
+          "step": 4,
+          "open_sites": [
+            0,
+            1,
+            2,
+            56
+          ],
+          "open_cost": "73932248411558495111/1051464412201444442112000",
+          "connection_cost": "113",
+          "total_cost": "118815552511011633517151111/1051464412201444442112000",
+          "weighted_cost": "199339492031107330043295491863447/1764064555981666891731252019200",
+          "weak_bound_proved": false,
+          "strict_failure_proved": true,
+          "pivot_site": 2,
+          "physical_bits_fixed": 58274104897829,
+          "candidate_pivot_classes": 57
+        },
+        {
+          "step": 5,
+          "open_sites": [
+            0,
+            1,
+            2,
+            3,
+            56
+          ],
+          "open_cost": "92379590896635856783/1051464412201444442112000",
+          "connection_cost": "99",
+          "total_cost": "104095069187533896404944783/1051464412201444442112000",
+          "weighted_cost": "174642637453381049377255708168991/1764064555981666891731252019200",
+          "weak_bound_proved": false,
+          "strict_failure_proved": true,
+          "pivot_site": 3,
+          "physical_bits_fixed": 57174589478620,
+          "candidate_pivot_classes": 57
+        },
+        {
+          "step": 6,
+          "open_sites": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            56
+          ],
+          "open_cost": "110826968843127607199/1051464412201444442112000",
+          "connection_cost": "85",
+          "total_cost": "89374585864091620707127199/1051464412201444442112000",
+          "weighted_cost": "149945782875749357672343929279023/1764064555981666891731252019200",
+          "weak_bound_proved": true,
+          "strict_failure_proved": false,
+          "pivot_site": 4,
+          "physical_bits_fixed": 56075074059411,
+          "candidate_pivot_classes": 57
+        }
+      ],
+      "returned_sites": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        56
+      ],
+      "free_openings": [],
+      "augmentations": [
+        [
+          5,
+          "460015680338131943424000/576482777166266497"
+        ],
+        [
+          6,
+          "46001568033813194342400/57648720984306509"
+        ]
+      ],
+      "returned_cost": "59933619217490760626601983/1051464412201444442112000",
+      "exact_output_over_lp": "503643858970510593500857/503643723299571818964665",
+      "exact_output_over_opt": "8561945602498680089514569/8561945601935730136093258",
+      "wall_seconds": 17.355
+    }
+  ]
+}

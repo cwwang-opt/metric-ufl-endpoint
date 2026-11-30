@@ -1,0 +1,37 @@
+import UFL.ExecSeedIdentity
+import UFL.ExecSeedApply
+import UFL.ExecWeakReadout
+
+/-! Cost interpretation of the computed final state and of the actual full scale scan. -/
+
+open Finset
+open scoped BigOperators
+
+namespace UFL.ExecPipeline
+open UFL.RationalProblem UFL.LPMatrix UFL.LPInterface
+open {{dependency_root}}.MetricKMedian.PhysicalPotential
+
+variable {m n : ℕ}
+
+attribute [local irreducible] runState seed stateFrom ExecTerminal.opened SetGreedy.openedCost SetGreedy.near
+  Complexity.grid Complexity.rounds Complexity.stepDen PrepParams.inverse
+
+theorem valid_of_finished (p : Instance m n) (v : Var m n → ℚ) (hv : feasible v)
+    (hm : 0 < m) (hn : 0 < n) (P : Prepared p v) (w : Fin m → ℚ) (hw : ∀ i,0 ≤ w i)
+    (h : TerminalBound p v hv P w) :
+    TerminalSeedCertificate.Valid (input p v hv) w (seed p P hm w) :=
+  inherit_valid (input p v hv) w (seed_physical p P hm w) (actual_valid p v hv hm hn P w hw h)
+
+set_option maxHeartbeats 160000 in
+theorem weak_of_finished (p : Instance m n) (v : Var m n → ℚ) (hv : feasible v)
+    (hm : 0 < m) (hn : 0 < n) (P : Prepared p v) (w : Fin m → ℚ) (hw : ∀ i,0 ≤ w i)
+    (h : TerminalBound p v hv P w) :
+    let q := input p v hv
+    let b := seed p P hm w
+    SetGreedy.openedCost (fun i ↦ (w i:ℝ)) b + (∑ j,SetGreedy.near (fun j i ↦ (p.d j i:ℝ)) b j) ≤
+      (1+(1/1000)/((m+1:ℕ):ℝ)) * ((∑ i,w i*q.y i:ℚ):ℝ) +
+      ((1+2/Real.exp 1)+(1/1000)/((m+1:ℕ):ℝ))*(connLP q:ℝ) :=
+  read_valid p v hv w (seed p P hm w)
+    (valid_of_finished p v hv hm hn P w hw h)
+
+end UFL.ExecPipeline

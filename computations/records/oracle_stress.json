@@ -1,0 +1,30 @@
+{
+  "status": "complete",
+  "start_seed": 20261128,
+  "elapsed_seconds": 9000.008,
+  "counts": {
+    "cases": 2635226,
+    "colocated_group_cases": 920110,
+    "empty_alive_states": 2620728,
+    "enumerated_outcomes": 110273236,
+    "idle_actions": 6587239,
+    "initial_zero_connection": 761297,
+    "integral_group_states": 5972309,
+    "metric_graph": 527204,
+    "metric_l1": 527157,
+    "metric_line": 527515,
+    "metric_star": 526308,
+    "metric_uniform": 527042,
+    "partial_alive_states": 373686,
+    "source_actions": 35637500,
+    "source_discards_cheaper_test": 2761152,
+    "states": 6587239,
+    "stochastic_source_actions": 13287222,
+    "trajectory_updates": 3557571
+  },
+  "numerics": {
+    "two_moment_normalized_error": 2.375877272697835e-14,
+    "max_normalized_drift_residual": 3.6334571715005125e-16
+  },
+  "last_seed": 22896353
+}

@@ -1,0 +1,27 @@
+{
+  "fees": [
+    1,
+    2,
+    4
+  ],
+  "grid": 2,
+  "live_copies": [
+    1,
+    1,
+    1
+  ],
+  "distances": "equilateral unit",
+  "taper": "1/2",
+  "radius": "4/3",
+  "pivot_probability": "1/8",
+  "independent_graphs": 64,
+  "fixed_degree_graphs": 8,
+  "row_laws_identical": true,
+  "fee_drifts": [
+    "0",
+    "0"
+  ],
+  "self_only_graph_probability": "1/64",
+  "self_only_conditional_fee_drift": "7/16",
+  "independent_graph_probability_of_nonunit_column_count": "7/8"
+}

@@ -1,0 +1,92 @@
+import {{dependency_root}}.Combinatorics.KMedian.Geometry.GreedyPacking
+
+/-! Weighted terminal completion for UFL in an arbitrary pseudometric.
+The available sites in an unserved ball carry a unit of opening mass.
+Charging the cheapest site in each disjoint selected ball pays its actual fee. -/
+
+open Finset
+open scoped BigOperators
+open {{dependency_root}}.MetricKMedian.Completion
+
+namespace UFL
+
+variable {F J X : Type*} [Fintype F] [DecidableEq F] [Fintype J] [DecidableEq J]
+  [PseudoMetricSpace X]
+
+theorem weighted_completion (site : F → X) (client : J → X)
+    (fee z : F → ℝ) (R : J → ℝ) (Q : Finset F) (B : J → Finset F)
+    (hw : ∀ i, 0 ≤ fee i) (hz : ∀ i, 0 ≤ z i) (hQ : ∀ i ∈ Q, z i = 1)
+    (hR : ∀ j, 0 ≤ R j)
+    (hd : ∀ j i, i ∈ B j → dist (client j) (site i) ≤ R j)
+    (hm : ∀ j, (¬ ∃ i ∈ Q, dist (client j) (site i) ≤ 5 * R j) →
+      1 ≤ ∑ i ∈ B j, z i) :
+    ∃ O : Finset F, Q ⊆ O ∧ (∑ i ∈ O, fee i) ≤ ∑ i, fee i * z i ∧
+      ∀ j, ∃ i ∈ O, dist (client j) (site i) ≤ 5 * R j := by
+  classical
+  let U := univ.filter (fun j ↦ ¬ ∃ i ∈ Q, dist (client j) (site i) ≤ 5 * R j)
+  have missing (j) (hj : j ∈ U) : ¬ ∃ i ∈ Q, dist (client j) (site i) ≤ 5 * R j :=
+    (mem_filter.mp hj).2
+  have nonempty (j) (hj : j ∈ U) : (B j).Nonempty := by
+    by_contra! h
+    have hmass := hm j (missing j hj)
+    simp [h] at hmass
+    linarith
+  obtain ⟨C,hCU,hdis,hcover⟩ := radius_packing U R B nonempty
+  let pick (j : J) (hj : j ∈ C) : F :=
+    ((B j).exists_min_image fee (nonempty j (hCU hj))).choose
+  let points : Finset F := C.attach.image (fun j ↦ pick j.1 j.2)
+  have hp (j : J) (hj : j ∈ C) : pick j hj ∈ B j ∧ ∀ i ∈ B j, fee (pick j hj) ≤ fee i :=
+    ((B j).exists_min_image fee (nonempty j (hCU hj))).choose_spec
+  have outside (j : J) (hj : j ∈ C) (i : F) (hi : i ∈ B j) : i ∉ Q := by
+    intro h
+    exact missing j (hCU hj) ⟨i, h, (hd j i hi).trans (by linarith [hR j])⟩
+  have hQP : Disjoint Q points := by
+    apply disjoint_left.mpr
+    intro i hi hp'
+    obtain ⟨j, _, rfl⟩ := mem_image.mp hp'
+    exact outside j.1 j.2 _ (hp j.1 j.2).1 hi
+  have hinj : Function.Injective (fun j : {a // a ∈ C} ↦ pick j.1 j.2) := by
+    intro j k he
+    apply Subtype.ext
+    by_contra hne
+    change pick j.1 j.2 = pick k.1 k.2 at he
+    exact disjoint_left.mp (hdis j.2 k.2 hne) (hp j.1 j.2).1 (he.symm ▸ (hp k.1 k.2).1)
+  have hpay (j : J) (hj : j ∈ C) :
+      fee (pick j hj) ≤ ∑ i ∈ B j, fee i * z i := by
+    calc
+      fee (pick j hj) ≤ fee (pick j hj) * (∑ i ∈ B j, z i) :=
+        le_mul_of_one_le_right (hw _) (hm j (missing j (hCU hj)))
+      _ = ∑ i ∈ B j, fee (pick j hj) * z i := mul_sum _ _ _
+      _ ≤ _ := sum_le_sum (fun i hi ↦ mul_le_mul_of_nonneg_right ((hp _ hj).2 i hi) (hz i))
+  have hcharge : (∑ i ∈ points, fee i) ≤ ∑ i ∈ C.biUnion B, fee i * z i := by
+    rw [sum_biUnion hdis]
+    change (∑ i ∈ C.attach.image (fun j ↦ pick j.1 j.2), fee i) ≤ _
+    rw [sum_image (fun j _ k _ he ↦ hinj he)]
+    exact (sum_le_sum (fun j _ ↦ hpay j.1 j.2)).trans_eq (C.sum_attach _)
+  have hQB : Disjoint Q (C.biUnion B) := by
+    apply disjoint_left.mpr
+    intro i hi hi'
+    obtain ⟨j, hj, hij⟩ := mem_biUnion.mp hi'
+    exact outside j hj i hij hi
+  refine ⟨Q ∪ points, subset_union_left, ?_, ?_⟩
+  · rw [sum_union hQP]
+    have hfees : (∑ i ∈ Q, fee i) = ∑ i ∈ Q, fee i * z i :=
+      sum_congr rfl fun i hi ↦ by rw [hQ i hi, mul_one]
+    rw [hfees]
+    calc
+      _ ≤ _ := add_le_add (le_refl _) hcharge
+      _ = ∑ i ∈ Q ∪ C.biUnion B, fee i * z i := (sum_union hQB).symm
+      _ ≤ _ := sum_le_sum_of_subset_of_nonneg (subset_univ _)
+        (fun i _ _ ↦ mul_nonneg (hw i) (hz i))
+  · intro j
+    by_cases hj : j ∈ U
+    · obtain ⟨a,ha,hRa,hinter⟩ := hcover j hj
+      have hin : pick a ha ∈ points := mem_image.mpr ⟨⟨a,ha⟩, mem_attach _ _, rfl⟩
+      refine ⟨pick a ha, mem_union_right _ hin, ?_⟩
+      exact (packed_connection client site R B hd hRa hinter (hp a ha).1).trans
+        (by linarith [hR j])
+    · have hserved : ∃ i ∈ Q, dist (client j) (site i) ≤ 5 * R j := by simpa [U] using hj
+      obtain ⟨i, hi, hi'⟩ := hserved
+      exact ⟨i, mem_union_left _ hi, hi'⟩
+
+end UFL

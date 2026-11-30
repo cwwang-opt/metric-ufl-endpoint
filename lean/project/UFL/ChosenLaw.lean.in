@@ -1,0 +1,108 @@
+import UFL.ForecastLaw
+import UFL.ControllerProof
+import UFL.SupportedCopy
+import UFL.Ledger
+
+namespace UFL.ChosenLaw
+open Finset {{dependency_root}}.MetricKMedian UFL.Drift UFL.DeRand UFL.ForecastLaw UFL.Controller
+open UFL.SupportedCopy UFL.Ledger
+noncomputable section
+variable {N J : ℕ} {I : Type*} [Fintype I] [DecidableEq I]
+
+def vector (idx : Fin N ≃ I) (ω : Bits I) : Option (Fin N) → Fin N → ℚ
+  | none => fun _ => 1
+  | some h => fun i => surviveQ ω (idx h) (idx i)
+
+theorem vertex_all (idx : Fin N ≃ I) (ω : Bits I) (z : Option (Fin N)) : Vertex (vector idx ω z) := by
+  intro i
+  cases z with
+  | none => exact Or.inr rfl
+  | some h => cases he : ω (idx h,idx i) <;> simp [vector,surviveQ,he,IsBit]
+
+theorem swap_mean {A B : Type*} [Fintype A] [Fintype B] (μ : FiniteLaw A) (ν : FiniteLaw B)
+    (f : A → B → ℝ) : mean μ ν f = ν.expect (fun b => μ.expect (fun a => f a b)) := by
+  unfold mean FiniteLaw.expect
+  simp only [mul_sum]
+  rw [sum_comm]
+  apply sum_congr rfl
+  intro b _
+  apply sum_congr rfl
+  intro a _
+  ring
+
+theorem selected {p : Data N J} (idx : Fin N ≃ I) (q : I → I → ℝ)
+    (hq : ∀ h i, (p.q h i:ℝ) = q (idx h) (idx i))
+    (hq0 : ∀ h i, 0 ≤ q h i) (hq1 : ∀ h i, q h i ≤ 1)
+    (hw : ∀ z, 0 ≤ p.probability z) (ν : FiniteLaw (Option (Fin N)))
+    (hv : ∀ z, ν.weight z = (p.probability z:ℝ))
+    (cost : Bits I → Option (Fin N) → ℝ) (e offset : ℝ)
+    (hcost : ∀ ω z, |((p.source z).value (vector idx ω z):ℝ) - offset - cost ω z| ≤ e) :
+    let μ := edgeLaw q hq0 hq1
+    ∃ ω, 0 < μ.weight ω ∧ 0 < ν.weight p.choose.1 ∧
+      vector idx ω p.choose.1 = p.choose.2 ∧ cost ω p.choose.1 ≤ mean μ ν cost + 2*e := by
+  let μ := edgeLaw q hq0 hq1
+  let proxy := fun (ω : Bits I) (z : Option (Fin N)) => ((p.source z).value (vector idx ω z):ℝ)
+  have valid (z) : Valid (p.remaining z) := by
+    intro i
+    cases z with
+    | none => norm_num [Data.remaining]
+    | some h =>
+      have h0 : 0 ≤ p.q h i := by exact_mod_cast (hq h i).symm ▸ hq0 (idx h) (idx i)
+      have h1 : p.q h i ≤ 1 := by exact_mod_cast (hq h i).symm ▸ hq1 (idx h) (idx i)
+      simp [Data.remaining,h0,h1]
+  obtain ⟨hz,hbit,hcomp,hmin⟩ := p.choose_spec hw valid
+  have one (z) : μ.expect (fun ω => proxy ω z) = (p.score z:ℝ) := by
+    cases z with
+    | none =>
+      have hrem : p.remaining none = (fun _ => (1:ℚ)) := funext (fun _ => rfl)
+      simp [proxy,Data.score,hrem,vector,FiniteLaw.expect_const]
+    | some h =>
+      apply fast_mean q hq0 hq1 (idx h) idx.toEmbedding
+      intro i
+      simp [Data.source,Data.remaining,hq]
+  have hmean : mean μ ν proxy = (∑ z, p.probability z*p.score z : ℚ) := by
+    rw [swap_mean]
+    calc
+      _ = ν.expect (fun z => (p.score z:ℝ)) := congrArg ν.expect (funext one)
+      _ = _ := by simp only [FiniteLaw.expect,hv,Rat.cast_sum,Rat.cast_mul]
+  have actual : ∃ ω, 0 < μ.weight ω ∧ vector idx ω p.choose.1 = p.choose.2 := by
+    cases he : p.choose.1 with
+    | none =>
+      obtain ⟨ω,hω,_⟩ := μ.exists_support_le_expect (fun _ => (0:ℝ))
+      refine ⟨ω,hω,funext (fun i => ?_)⟩
+      exact ((hcomp i).2 (by rw [he]; rfl)).symm
+    | some h =>
+      let row := fun i:I => decide (p.choose.2 (idx.symm i)=0)
+      have yes (i:I) (hi : row i=true) : 0 < q (idx h) i := by
+        obtain ⟨i,rfl⟩ := idx.surjective i
+        by_contra! hn
+        have hzero : p.q h i = 0 := by exact_mod_cast (hq h i).trans (le_antisymm hn (hq0 _ _))
+        have hu := (hcomp i).2 (by simp [he,Data.remaining,hzero])
+        simp [row,hu] at hi
+      have no (i:I) (hi : row i=false) : q (idx h) i < 1 := by
+        obtain ⟨i,rfl⟩ := idx.surjective i
+        by_contra! hn
+        have hunit : p.q h i=1 := by exact_mod_cast (hq h i).trans (le_antisymm (hq1 _ _) hn)
+        have hu := (hcomp i).1 (by simp [he,Data.remaining,hunit])
+        simp [row,hu] at hi
+      obtain ⟨ω,hω,hrow⟩ := extend_row q hq0 hq1 (idx h) row yes no
+      refine ⟨ω,hω,funext (fun i => ?_)⟩
+      rcases hbit i with hi|hi <;> simp [vector,surviveQ,hrow,row,hi]
+  obtain ⟨ω,hω,he⟩ := actual
+  refine ⟨ω,hω,(hv _).symm ▸ (by exact_mod_cast hz),he,?_⟩
+  have hmin' : proxy ω p.choose.1 ≤ mean μ ν proxy := by
+    rw [hmean]
+    dsimp only [proxy]
+    rw [he]
+    exact_mod_cast hmin
+  have hu : mean μ ν proxy ≤ mean μ ν cost + (offset+e) := by
+    have hh : mean μ ν proxy ≤ mean μ ν (fun a b => cost a b + (offset+e)) :=
+      μ.expect_mono (fun a => ν.expect_mono (fun b => by
+        dsimp only [proxy]; linarith only [(abs_le.mp (hcost a b)).2]))
+    simpa [mean,FiniteLaw.expect_add,FiniteLaw.expect_const] using hh
+  have hl := (abs_le.mp (hcost ω p.choose.1)).1
+  dsimp only [proxy] at hmin'
+  linarith only [hl,hmin',hu]
+
+end
+end UFL.ChosenLaw

@@ -1,0 +1,701 @@
+import {{dependency_root}}.Combinatorics.KMedian.Process.SourceAverage
+import {{dependency_root}}.Combinatorics.KMedian.Process.TaperGraph
+
+/-!
+# A single physical UFL pivot satisfies the frozen drift bound
+
+The graph below consists of independent Bernoulli bits. No fixed-column-size
+law is used. Only the selected row is inspected by the physical transition.
+The unused probability in the pivot law is a real, explicit no-op.
+-/
+
+namespace UFL.Drift
+
+open Finset {{dependency_root}}.MetricKMedian
+open {{dependency_root}}.MetricKMedian.Analytic {{dependency_root}}.MetricKMedian.PhysicalPotential
+open {{dependency_root}}.MetricKMedian.FixedBatch {{dependency_root}}.MetricKMedian.GeneratorAverage
+
+noncomputable section
+
+variable {I : Type*} [Fintype I] [DecidableEq I]
+
+def bit : Bool → ℝ
+  | true => 1
+  | false => 0
+
+def bern (p : ℝ) (hp : 0 ≤ p) (hp' : p ≤ 1) : FiniteLaw Bool :=
+  FiniteLaw.mix p hp hp' (FiniteLaw.dirac true) (FiniteLaw.dirac false)
+
+@[simp] theorem mean_bit (p : ℝ) (hp : 0 ≤ p) (hp' : p ≤ 1) :
+    (bern p hp hp').expect bit = p := by
+  rw [bern, FiniteLaw.expect_mix, FiniteLaw.expect_dirac, FiniteLaw.expect_dirac]
+  simp [bit]
+
+abbrev Bits (I : Type*) := I × I → Bool
+
+def edgeLaw (q : I → I → ℝ) (h0 : ∀ h i, 0 ≤ q h i) (h1 : ∀ h i, q h i ≤ 1) :
+    FiniteLaw (Bits I) :=
+  FiniteLaw.product (fun p : I × I => bern (q p.1 p.2) (h0 _ _) (h1 _ _))
+
+def graph (ω : Bits I) (i : I) : Finset I :=
+  univ.filter (fun h => ω (h, i) = true)
+
+@[simp] theorem edge_graph (ω : Bits I) (h i : I) :
+    GraphLaw.edge (graph ω) h i = bit (ω (h, i)) := by
+  cases he : ω (h, i) <;> simp [GraphLaw.edge, graph, bit, he]
+
+theorem edge_first (q : I → I → ℝ) (h0 : ∀ h i, 0 ≤ q h i) (h1 : ∀ h i, q h i ≤ 1)
+    (h i : I) :
+    (edgeLaw q h0 h1).expect (fun ω => GraphLaw.edge (graph ω) h i) = q h i := by
+  simp only [edge_graph, edgeLaw, FiniteLaw.product_marginal, mean_bit]
+
+theorem edge_pair (q : I → I → ℝ) (h0 : ∀ h i, 0 ≤ q h i) (h1 : ∀ h i, q h i ≤ 1)
+    (h i j : I) (hij : i ≠ j) :
+    (edgeLaw q h0 h1).expect
+      (fun ω => GraphLaw.edge (graph ω) h i * GraphLaw.edge (graph ω) h j) =
+      q h i * q h j := by
+  have hpair : (h, i) ≠ (h, j) := fun he => hij (congrArg Prod.snd he)
+  simp only [edge_graph, edgeLaw]
+  rw [FiniteLaw.product_pair _ hpair bit bit, mean_bit, mean_bit]
+
+/-- Clipping the untruncated radial parameter proves both one-sided taper tests.
+`dist = rad*(1-p*t)` also admits the equality cases at zero and at one. -/
+theorem clip_taper (rad p dist t : ℝ) (hr : 0 ≤ rad) (hp : 0 ≤ p)
+    (hline : dist = rad * (1 - p * t)) :
+    let q := min 1 (max 0 t)
+    (0 ≤ q ∧ q ≤ 1) ∧
+      (q < 1 → rad * (1 - p * q) ≤ dist) ∧
+      (0 < q → dist ≤ rad * (1 - p * q)) := by
+  dsimp only
+  refine ⟨⟨le_min (by norm_num) (le_max_left _ _), min_le_left _ _⟩, ?_, ?_⟩
+  · intro hq
+    have hm : max 0 t < 1 := by
+      by_contra! h
+      rw [min_eq_left h] at hq
+      exact (lt_irrefl _ hq)
+    rw [min_eq_right hm.le, hline]
+    exact mul_le_mul_of_nonneg_left
+      (sub_le_sub_left (mul_le_mul_of_nonneg_left (le_max_right 0 t) hp) 1) hr
+  · intro hq
+    have ht : 0 < t := by
+      by_contra! h
+      rw [max_eq_left h] at hq
+      norm_num at hq
+    rw [hline, max_eq_right ht.le]
+    exact mul_le_mul_of_nonneg_left
+      (sub_le_sub_left (mul_le_mul_of_nonneg_left (min_le_right 1 t) hp) 1) hr
+
+/-- A positive radius and taper parameter give the affine identity used above. -/
+theorem taper_line (rad p dist : ℝ) (hr : rad ≠ 0) (hp : p ≠ 0) :
+    dist = rad * (1 - p * ((1 - dist / rad) / p)) := by
+  field_simp [hr, hp]
+  ring
+
+/-- Choosing no pivot leaves the state fixed. Choosing h reads only row h. -/
+def frozenDelta (x g b : ℝ) (d : I → ℝ) (S : Finset I) (ω : Bits I) : Option I → ℝ
+  | none => 0
+  | some h =>
+    let D := graphActions (graph ω)
+    potential x g d (nextAlive D x g d S {h}) (nextCap D d b {h}) - potential x g d S b
+
+/-- Survivors of the actual erasures in the one selected row. -/
+def rowSurvivors (S : Finset I) (ω : Bits I) (h : I) : Finset I :=
+  S.filter (fun i => ω (h, i) = false)
+
+theorem survivor_identity (S : Finset I) (ω : Bits I) (h : I) :
+    S \ (graphActions (graph ω)).erase h = rowSurvivors S ω h := by
+  ext i
+  cases hi : ω (h, i) <;> simp [rowSurvivors, graphActions, graph, hi]
+
+def trackedAfter (x g : ℝ) (d : I → ℝ) (S : Finset I) (ω : Bits I) (h : I) : Finset I :=
+  if h ∈ S then retained (coefficient x (mass g S)) (d h) d (rowSurvivors S ω h)
+  else rowSurvivors S ω h
+
+theorem tracked_identity (x g : ℝ) (d : I → ℝ) (S : Finset I) (ω : Bits I) (h : I) :
+    nextAlive (graphActions (graph ω)) x g d S {h} = trackedAfter x g d S ω h := by
+  let D := graphActions (graph ω)
+  change nextAlive D x g d S {h} = _
+  have herase : S \ D.erase h = rowSurvivors S ω h := survivor_identity S ω h
+  by_cases hin : h ∈ S
+  · have hi : h ∈ D.ordinary ∧ D.source h ∈ S := ⟨mem_univ h, hin⟩
+    have hr := (mem_relevant D S h).2 (Or.inl hi)
+    rw [nextAlive_one_internal D x g d S {h} h (by simp [hr]) hi, herase, trackedAfter, ite_eq_left hin]
+    rfl
+  · have hi : internal D S {h} = ∅ := by
+      ext e
+      simp only [internal, mem_filter, mem_inter, mem_singleton, notMem_empty, iff_false]
+      rintro ⟨⟨rfl, _⟩, _, he⟩
+      exact hin he
+    simp only [nextAlive, hi, Finset.not_nonempty_empty, dite_false, physical, singleton_biUnion,
+      herase, trackedAfter, ite_eq_right hin]
+
+/-- This explicitly identifies the imported transition with the UFL row action
+and minimum service cap, for every full graph, including events of zero mass. -/
+theorem selected_delta (x g b : ℝ) (d : I → ℝ) (S : Finset I) (ω : Bits I) (h : I) :
+    frozenDelta x g b d S ω (some h) =
+      potential x g d (trackedAfter x g d S ω h) (min b (d h)) - potential x g d S b := by
+  rw [frozenDelta, tracked_identity]
+  simp [nextCap, graphActions, min_comm]
+
+theorem frozenDelta_le_charge (x g b : ℝ) (d : I → ℝ) (S : Finset I) (ω : Bits I) (h : I)
+    (hg : 0 ≤ g) (hd : ∀ i, 0 ≤ d i) (hy : mass g S ≤ 1) :
+    frozenDelta x g b d S ω (some h) ≤ charge (graphActions (graph ω)) x g b d S h := by
+  let D := graphActions (graph ω)
+  change potential x g d (nextAlive D x g d S {h}) (nextCap D d b {h}) -
+    potential x g d S b ≤ charge D x g b d S h
+  by_cases hr : h ∈ relevant D S
+  · apply frozen_one D d S {h} h hg (fun i _ => hd i) hy (le_refl b)
+    · intro e he
+      exact False.elim (he (by simp [D, graphActions]))
+    · simp [hr]
+  · rw [charge_eq_zero D x g b d S hr]
+    apply frozen_zero D d S {h} hy (le_refl b)
+    simp [hr]
+
+def pivotLaw (I : Type*) [Fintype I] (s g : ℝ) (hs : 0 ≤ s) (hg : 0 ≤ g)
+    (budget : (Fintype.card I : ℝ) * (s * g) ≤ 1) : FiniteLaw (Option I) where
+  weight := fun z => match z with
+    | none => 1 - (Fintype.card I : ℝ) * (s * g)
+    | some _ => s * g
+  nonneg := by
+    intro z
+    cases z with
+    | none => exact sub_nonneg.mpr budget
+    | some _ => exact mul_nonneg hs hg
+  total := by
+    rw [Fintype.sum_option]
+    simp [nsmul_eq_mul]
+
+def graphCharge (x g b : ℝ) (d : I → ℝ) (S : Finset I) (ω : Bits I) : ℝ :=
+  g * ∑ h ∈ relevant (graphActions (graph ω)) S, charge (graphActions (graph ω)) x g b d S h
+
+theorem mean_pivot_le (x g b s : ℝ) (d : I → ℝ) (S : Finset I) (ω : Bits I)
+    (hs : 0 ≤ s) (hg : 0 ≤ g) (hd : ∀ i, 0 ≤ d i) (hy : mass g S ≤ 1)
+    (budget : (Fintype.card I : ℝ) * (s * g) ≤ 1) :
+    (pivotLaw I s g hs hg budget).expect (frozenDelta x g b d S ω) ≤ s * graphCharge x g b d S ω := by
+  let D := graphActions (graph ω)
+  calc
+    _ = (s * g) * ∑ h : I, frozenDelta x g b d S ω (some h) := by
+      rw [FiniteLaw.expect, Fintype.sum_option]
+      simp only [pivotLaw, frozenDelta, mul_zero, zero_add, Finset.mul_sum]
+    _ ≤ (s * g) * ∑ h : I, charge D x g b d S h :=
+      mul_le_mul_of_nonneg_left (sum_le_sum (fun h _ => frozenDelta_le_charge x g b d S ω h hg hd hy))
+        (mul_nonneg hs hg)
+    _ = s * graphCharge x g b d S ω := by
+      rw [graphCharge, sum_charge_relevant]
+      ring
+
+/-- Specialize the upstream ideal drift theorem to the *actual* UFL product law.
+The hypotheses on `D` are the two client/metric triangles and the two primitive
+taper inequalities, before normalization. The weight column condition uses g. -/
+theorem mean_graph_le (x g b phat ζ : ℝ) (d N : I → ℝ) (D q : I → I → ℝ)
+    (S : Finset I) (hg : 0 < g) (hx0 : 0 ≤ x) (hx : x ≤ 1) (hy : mass g S ≤ 1)
+    (hd : ∀ i, 0 ≤ d i) (hN : ∀ i, 0 ≤ N i)
+    (h0 : ∀ h i, 0 ≤ q h i) (h1 : ∀ h i, q h i ≤ 1)
+    (hcol : ∀ i, ∑ h, g * q h i = 1)
+    (hph0 : 0 ≤ phat) (hph1 : phat ≤ 1/2) (hζ0 : 0 ≤ ζ) (hζ1 : ζ < 1/4)
+    (he : |phat - P x| ≤ ζ)
+    (htriA : ∀ h i, D h i ≤ d i + d h) (htriB : ∀ h i, d h ≤ d i + D h i)
+    (hnear : ∀ h i, q h i < 1 → N i * (1 - phat * q h i) ≤ D h i)
+    (hfar : ∀ h i, 0 < q h i → D h i ≤ N i * (1 - phat * q h i)) :
+    timeRate x (mass g S) * cost g d S + (edgeLaw q h0 h1).expect (graphCharge x g b d S) ≤
+      B x * g * cost g d S + 12 * ζ * cost g d S := by
+  classical
+  let μ := edgeLaw q h0 h1
+  have hmass : ∀ i : S, (∑ h : (Sᶜ : Finset I), g * q h i) = 1 - ∑ t : S, g * q t i := by
+    intro i
+    have hcol' := hcol (i : I)
+    rw [← sum_add_sum_compl S] at hcol'
+    rw [sum_coe_sort S (fun t => g * q t i), sum_coe_sort (Sᶜ : Finset I) (fun t => g * q t i)]
+    linarith only [hcol']
+  have hsum : (∑ _i : S, g) = mass g S := by simp [mass, mul_comm]
+  have hV : (∑ i : S, g * d i) = cost g d S := sum_coe_sort S (fun i => g * d i)
+  have hh := averaged_ideal_drift μ (fun i : S => d i) (fun i : S => N i)
+    (fun h : (Sᶜ : Finset I) => min b (d h))
+    (fun ω (h i : S) => GraphLaw.edge (graph ω) h i)
+    (fun ω (h : (Sᶜ : Finset I)) (i : S) => GraphLaw.edge (graph ω) h i)
+    (fun h i : S => q h i) (fun (h : (Sᶜ : Finset I)) (i : S) => q h i)
+    hg hx0 hx hsum hy (fun i => hd i) (fun i => hN i)
+    (fun h i => h0 h i) (fun h i => h1 h i) (fun h i => h0 h i) (fun h i => h1 h i)
+    hmass hph0 hph1 hζ0 hζ1 he
+    (fun i t ht => (hnear t i ht).trans (htriA t i))
+    (fun _ => min_le_left _ _)
+    (fun h i hq => by
+      rw [mul_comm (1 - phat * q h i)]
+      exact (min_le_right _ _).trans ((htriB h i).trans (add_le_add_right (hfar h i hq) _)))
+    (fun h i => edge_first q h0 h1 h i) (fun h i => edge_first q h0 h1 h i)
+    (fun ω h i => by unfold GraphLaw.edge; split_ifs <;> norm_num)
+    (fun h i t hit => edge_pair q h0 h1 h i t (fun ht => hit (Subtype.ext ht)))
+  dsimp only at hh
+  rw [hV] at hh
+  have hid : ∀ ω, graphCharge x g b d S ω =
+      inside g (coefficient x (mass g S))
+        (coefficient x (mass g S) * cost g d S + (1-mass g S) * b) (fun i : S => d i)
+        (fun (ω : Bits I) (h i : S) => GraphLaw.edge (graph ω) h i) ω +
+      external g (coefficient x (mass g S)) (B x) (cost g d S)
+        (fun h : (Sᶜ : Finset I) => min b (d h)) (fun i : S => d i)
+        (fun (ω : Bits I) (h : (Sᶜ : Finset I)) (i : S) => GraphLaw.edge (graph ω) h i) ω := by
+    intro ω
+    rw [graphCharge, source_generator_identity, potential, ← coefficient_eq]
+    rfl
+  change timeRate x (mass g S) * cost g d S + μ.expect (fun ω => graphCharge x g b d S ω) ≤ _
+  simp_rw [hid]
+  exact hh
+
+/-- One physical UFL pivot with Bernoulli erasures, plus the old state's time
+derivative times s. The big-O time advancement error belongs to a separate step. -/
+theorem single_pivot_drift (x g b s phat ζ : ℝ) (d N : I → ℝ) (D q : I → I → ℝ)
+    (S : Finset I) (hg : 0 < g) (hs : 0 ≤ s) (hx0 : 0 ≤ x) (hx : x ≤ 1) (hy : mass g S ≤ 1)
+    (budget : (Fintype.card I : ℝ) * (s * g) ≤ 1)
+    (hd : ∀ i, 0 ≤ d i) (hN : ∀ i, 0 ≤ N i)
+    (h0 : ∀ h i, 0 ≤ q h i) (h1 : ∀ h i, q h i ≤ 1)
+    (hcol : ∀ i, ∑ h, g * q h i = 1)
+    (hph0 : 0 ≤ phat) (hph1 : phat ≤ 1/2) (hζ0 : 0 ≤ ζ) (hζ1 : ζ < 1/4)
+    (he : |phat - P x| ≤ ζ)
+    (htriA : ∀ h i, D h i ≤ d i + d h) (htriB : ∀ h i, d h ≤ d i + D h i)
+    (hnear : ∀ h i, q h i < 1 → N i * (1 - phat * q h i) ≤ D h i)
+    (hfar : ∀ h i, 0 < q h i → D h i ≤ N i * (1 - phat * q h i)) :
+    (edgeLaw q h0 h1).expect (fun ω =>
+      (pivotLaw I s g hs hg.le budget).expect (frozenDelta x g b d S ω))
+        + s * (timeRate x (mass g S) * cost g d S) ≤
+      s * (B x * g * cost g d S + 12 * ζ * cost g d S) := by
+  let μ := edgeLaw q h0 h1
+  have hp := μ.expect_mono (fun ω => mean_pivot_le x g b s d S ω hs hg.le hd hy budget)
+  have hi := mean_graph_le x g b phat ζ d N D q S hg hx0 hx hy hd hN h0 h1 hcol
+    hph0 hph1 hζ0 hζ1 he htriA htriB hnear hfar
+  rw [μ.expect_mul] at hp
+  change timeRate x (mass g S) * cost g d S + μ.expect (graphCharge x g b d S) ≤ _ at hi
+  linarith only [hp, mul_le_mul_of_nonneg_left hi hs]
+
+/-- For an actual metric instance, the upstream taper construction supplies
+all the geometric and column hypotheses at once, also for coincident points.
+The same marginal array works simultaneously for every customer and tracked set. -/
+theorem metric_single_pivot {X : Type*} [PseudoMetricSpace X] (Δ : ℕ)
+    (x g s phat ζ : ℝ) (location : I → X) (own : I → Finset I)
+    (hg : 0 < g) (hunit : g * (Δ : ℝ) = 1) (hs : 0 ≤ s)
+    (hx0 : 0 ≤ x) (hx : x ≤ 1)
+    (budget : (Fintype.card I : ℝ) * (s * g) ≤ 1)
+    (htotal : 1 ≤ ∑ _i : I, g)
+    (hown : ∀ i h, h ∈ own i → dist (location i) (location h) = 0)
+    (hsize : ∀ i, (own i).card ≤ Δ)
+    (hph0 : 0 < phat) (hph1 : phat ≤ 1/2)
+    (hζ0 : 0 ≤ ζ) (hζ1 : ζ < 1/4) (he : |phat - P x| ≤ ζ) :
+    ∃ G : Taper.GraphData Δ g phat location own, ∀ (client : X) (S : Finset I) (b : ℝ),
+      mass g S ≤ 1 →
+      let d := fun i => dist client (location i)
+      (edgeLaw G.marginal G.marginal_nonneg G.marginal_le_one).expect (fun ω =>
+        (pivotLaw I s g hs hg.le budget).expect (frozenDelta x g b d S ω))
+          + s * (timeRate x (mass g S) * cost g d S) ≤
+        s * (B x * g * cost g d S + 12 * ζ * cost g d S) := by
+  obtain ⟨G, _μ, _h⟩ := Taper.exists_graph Δ location own hg hunit hph0 hph1 htotal hown hsize
+  refine ⟨G, ?_⟩
+  intro client S b hy
+  apply single_pivot_drift x g b s phat ζ (fun i => dist client (location i)) G.radius
+    (fun h i => dist (location i) (location h)) G.marginal S hg hs hx0 hx hy budget
+    (fun _ => dist_nonneg) G.radius_nonneg G.marginal_nonneg G.marginal_le_one G.incoming_mass
+    hph0.le hph1 hζ0 hζ1 he _ _ G.lower G.upper
+  · intro h i
+    simpa only [dist_comm (location i) client] using dist_triangle (location i) client (location h)
+  · intro h i
+    exact dist_triangle client (location i) (location h)
+
+/-- State read after the (possibly empty) physical row action. -/
+def post (x g b : ℝ) (d : I → ℝ) (S : Finset I) (ω : Bits I) : Option I → Finset I × ℝ
+  | none => (S, b)
+  | some h => (trackedAfter x g d S ω h, min b (d h))
+
+omit [Fintype I] in
+theorem tracked_subset_row (x g : ℝ) (d : I → ℝ) (S : Finset I) (ω : Bits I) (h : I) :
+    trackedAfter x g d S ω h ⊆ rowSurvivors S ω h := by
+  unfold trackedAfter
+  split_ifs
+  · exact retained_subset _ _ _ _
+  · rfl
+
+omit [Fintype I] in
+theorem post_subset (x g b : ℝ) (d : I → ℝ) (S : Finset I) (ω : Bits I) (z : Option I) :
+    (post x g b d S ω z).1 ⊆ S := by
+  cases z with
+  | none => rfl
+  | some h => exact (tracked_subset_row x g d S ω h).trans (Finset.filter_subset _ _)
+
+def isPivot : Option I → ℝ
+  | none => 0
+  | some _ => 1
+
+omit [DecidableEq I] in
+theorem mean_isPivot (s g : ℝ) (hs : 0 ≤ s) (hg : 0 ≤ g)
+    (budget : (Fintype.card I : ℝ) * (s * g) ≤ 1) :
+    (pivotLaw I s g hs hg budget).expect isPivot = (Fintype.card I : ℝ) * (s*g) := by
+  rw [FiniteLaw.expect, Fintype.sum_option]
+  simp [pivotLaw, isPivot, nsmul_eq_mul]
+
+def actualDelta (x g b s : ℝ) (d : I → ℝ) (S : Finset I) (ω : Bits I) (z : Option I) : ℝ :=
+  let (T, cap) := post x g b d S ω z
+  potential (x*Real.exp (-s)) g d T cap - potential x g d S b
+
+theorem frozen_post (x g b : ℝ) (d : I → ℝ) (S : Finset I) (ω : Bits I) (z : Option I) :
+    frozenDelta x g b d S ω z =
+      potential x g d (post x g b d S ω z).1 (post x g b d S ω z).2 - potential x g d S b := by
+  cases z with
+  | none => simp [frozenDelta, post]
+  | some h => exact selected_delta x g b d S ω h
+
+omit [Fintype I] [DecidableEq I] in
+/-- Post-update clock error, relative to the pre-update derivative.
+This uses only the old distance cost, also when some retained copies have much larger radius. -/
+theorem clock_for_state (x g cap s : ℝ) (d : I → ℝ) (S T : Finset I) (z : Option I)
+    (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hg : 0 ≤ g) (hs : 0 ≤ s)
+    (hd : ∀ i ∈ S, 0 ≤ d i) (hy : mass g S ≤ 1) (hT : T ⊆ S) (hnone : z = none → T = S) :
+    potential (x * Real.exp (-s)) g d T cap - potential x g d T cap ≤
+      (s*(timeRate x (mass g S)*cost g d S) + 6*s^2*cost g d S +
+        (4*s*cost g d S)*isPivot z) := by
+  have hnew : cost g d T ≤ cost g d S := cost_mono hg hd hT
+  have habs : ∀ U ⊆ S, |timeRate x (mass g U) * cost g d U| ≤ 2 * cost g d S := by
+    intro U hU
+    have hn := cost_nonneg hg (fun i hi => hd i (hU hi))
+    rw [abs_mul, abs_of_nonneg hn]
+    exact mul_le_mul (abs_timeRate hx0 hx1 (mass_nonneg hg U) ((mass_mono hg hU).trans hy))
+      (cost_mono hg hd hU) hn (by norm_num)
+  have ht := (le_abs_self _).trans (potential_time_error (b := cap) hx0 hx1 hg
+    (fun i hi => hd i (hT hi)) ((mass_mono hg hT).trans hy) hs)
+  have herr := mul_le_mul_of_nonneg_left hnew (by positivity : 0 ≤ 6*s^2)
+  have hr : s*(timeRate x (mass g T)*cost g d T - timeRate x (mass g S)*cost g d S) ≤
+      (4*s*cost g d S)*isPivot z := by
+    cases z with
+    | none => simp [hnone rfl, isPivot]
+    | some h =>
+      have hdiff := sub_le_sub (abs_le.mp (habs T hT)).2 (abs_le.mp (habs S (by rfl))).1
+      simp only [isPivot, mul_one]
+      nlinarith only [mul_le_mul_of_nonneg_left hdiff hs]
+  linarith only [ht, herr, hr]
+
+theorem clock_point (x g b s : ℝ) (d : I → ℝ) (S : Finset I) (ω : Bits I) (z : Option I)
+    (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hg : 0 ≤ g) (hs : 0 ≤ s)
+    (hd : ∀ i ∈ S, 0 ≤ d i) (hy : mass g S ≤ 1) :
+    actualDelta x g b s d S ω z ≤ frozenDelta x g b d S ω z +
+      (s*(timeRate x (mass g S)*cost g d S) + 6*s^2*cost g d S +
+        (4*s*cost g d S)*isPivot z) := by
+  let T := (post x g b d S ω z).1
+  let cap := (post x g b d S ω z).2
+  have ht := clock_for_state x g cap s d S T z hx0 hx1 hg hs hd hy
+    (post_subset x g b d S ω z) (fun hn => by subst z; rfl)
+  rw [frozen_post]
+  change potential (x*Real.exp (-s)) g d T cap - potential x g d S b ≤
+    (potential x g d T cap - potential x g d S b) + _
+  linarith only [ht]
+
+theorem clock_mean (μ : FiniteLaw (Bits I)) (x g b s : ℝ) (d : I → ℝ) (S : Finset I)
+    (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hg : 0 ≤ g) (hs : 0 ≤ s)
+    (hd : ∀ i ∈ S, 0 ≤ d i) (hy : mass g S ≤ 1)
+    (budget : (Fintype.card I : ℝ) * (s * g) ≤ 1) :
+    μ.expect (fun ω => (pivotLaw I s g hs hg budget).expect (actualDelta x g b s d S ω)) ≤
+      μ.expect (fun ω => (pivotLaw I s g hs hg budget).expect (frozenDelta x g b d S ω)) +
+      s*(timeRate x (mass g S)*cost g d S) +
+      (6 + 4*(Fintype.card I : ℝ)*g)*s^2*cost g d S := by
+  let pivot := pivotLaw I s g hs hg budget
+  have hp (ω : Bits I) := pivot.expect_mono (clock_point x g b s d S ω · hx0 hx1 hg hs hd hy)
+  have hmean := μ.expect_mono hp
+  simp only [FiniteLaw.expect_add, FiniteLaw.expect_const, FiniteLaw.expect_mul] at hmean
+  rw [show pivot.expect isPivot = (Fintype.card I : ℝ) * (s*g) from mean_isPivot s g hs hg budget] at hmean
+  linarith only [hmean]
+
+/-- The clocked transfer for all customers, with an explicit Taylor error. -/
+theorem metric_clocked_step {X : Type*} [PseudoMetricSpace X] (Δ : ℕ)
+    (x g s phat ζ : ℝ) (location : I → X) (own : I → Finset I)
+    (hg : 0 < g) (hunit : g * (Δ : ℝ) = 1) (hs : 0 ≤ s)
+    (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (budget : (Fintype.card I : ℝ) * (s*g) ≤ 1)
+    (htotal : 1 ≤ ∑ _i : I, g)
+    (hown : ∀ i h, h ∈ own i → dist (location i) (location h) = 0)
+    (hsize : ∀ i, (own i).card ≤ Δ)
+    (hph0 : 0 < phat) (hph1 : phat ≤ 1/2)
+    (hζ0 : 0 ≤ ζ) (hζ1 : ζ < 1/4) (he : |phat - P x| ≤ ζ) :
+    ∃ G : Taper.GraphData Δ g phat location own, ∀ (client : X) (S : Finset I) (b : ℝ),
+      mass g S ≤ 1 →
+      let d := fun i => dist client (location i)
+      (edgeLaw G.marginal G.marginal_nonneg G.marginal_le_one).expect (fun ω =>
+        (pivotLaw I s g hs hg.le budget).expect (actualDelta x g b s d S ω)) ≤
+        s * (B x * g * cost g d S + 12 * ζ * cost g d S) +
+          (6 + 4*(Fintype.card I : ℝ)*g)*s^2*cost g d S := by
+  obtain ⟨G,hG⟩ := metric_single_pivot Δ x g s phat ζ location own hg hunit hs hx0 hx1 budget
+    htotal hown hsize hph0 hph1 hζ0 hζ1 he
+  refine ⟨G, ?_⟩
+  intro client S b hy
+  have hc := clock_mean (edgeLaw G.marginal G.marginal_nonneg G.marginal_le_one) x g b s
+    (fun i => dist client (location i)) S hx0 hx1 hg.le hs (fun _ _ => dist_nonneg) hy budget
+  have hf := hG client S b hy
+  exact hc.trans (add_le_add_left hf _)
+
+def killed (ω : Bits I) (i : I) : Option I → ℝ
+  | none => 0
+  | some h => bit (ω (h, i))
+
+theorem mean_killed (q : I → I → ℝ) (h0 : ∀ h i, 0 ≤ q h i) (h1 : ∀ h i, q h i ≤ 1)
+    (s g : ℝ) (hs : 0 ≤ s) (hg : 0 ≤ g) (budget : (Fintype.card I : ℝ) * (s*g) ≤ 1)
+    (i : I) (hcol : ∑ h, g*q h i = 1) :
+    (edgeLaw q h0 h1).expect (fun ω => (pivotLaw I s g hs hg budget).expect (killed ω i)) = s := by
+  let μ := edgeLaw q h0 h1
+  have hp (ω : Bits I) : (pivotLaw I s g hs hg budget).expect (killed ω i) =
+      ∑ h, (s*g)*bit (ω (h, i)) := by
+    rw [FiniteLaw.expect, Fintype.sum_option]
+    simp [pivotLaw, killed]
+  simp_rw [hp]
+  change μ.expect (fun ω => ∑ h, (s*g)*bit (ω (h,i))) = s
+  rw [FiniteLaw.expect_sum]
+  have hf (h : I) : μ.expect (fun ω => bit (ω (h,i))) = q h i := by
+    simpa only [edge_graph] using edge_first q h0 h1 h i
+  simp only [FiniteLaw.expect_mul, hf, mul_assoc, ← mul_sum, hcol, mul_one]
+
+theorem survival_for (q : I → I → ℝ) (h0 : ∀ h i, 0 ≤ q h i) (h1 : ∀ h i, q h i ≤ 1)
+    (g s : ℝ) (S : Finset I) (i : I) (T : Bits I → Option I → Finset I)
+    (ht : ∀ ω h, T ω (some h) ⊆ rowSurvivors S ω h)
+    (hs : 0 ≤ s) (hg : 0 ≤ g) (budget : (Fintype.card I : ℝ) * (s*g) ≤ 1)
+    (hcol : ∑ h, g*q h i = 1) :
+    (edgeLaw q h0 h1).expect (fun ω => (pivotLaw I s g hs hg budget).prob
+      (fun z => i ∈ T ω z)) ≤ 1-s := by
+  let μ := edgeLaw q h0 h1
+  let pivot := pivotLaw I s g hs hg budget
+  have hpoint (ω : Bits I) (z : Option I) :
+      (if i ∈ T ω z then (1:ℝ) else 0) ≤ 1-killed ω i z := by
+    cases z with
+    | none => by_cases hi : i ∈ T ω none <;> simp [killed, hi]
+    | some h =>
+      by_cases hm : i ∈ T ω (some h)
+      · have hr := ht ω h hm
+        have he := (mem_filter.mp hr).2
+        simp [hm, killed, he, bit]
+      · cases he : ω (h,i) <;> simp [hm, killed, he, bit]
+  have hb := μ.expect_mono (fun ω => pivot.expect_mono (hpoint ω))
+  simp only [FiniteLaw.expect_sub, FiniteLaw.expect_const] at hb
+  have hk := mean_killed q h0 h1 s g hs hg budget i hcol
+  change μ.expect (fun ω => pivot.expect (killed ω i)) = s at hk
+  rw [hk] at hb
+  exact hb
+
+theorem original_survival (q : I → I → ℝ) (h0 : ∀ h i, 0 ≤ q h i) (h1 : ∀ h i, q h i ≤ 1)
+    (x g b s : ℝ) (d : I → ℝ) (S : Finset I) (i : I)
+    (hs : 0 ≤ s) (hg : 0 ≤ g) (budget : (Fintype.card I : ℝ) * (s*g) ≤ 1)
+    (hcol : ∑ h, g*q h i = 1) :
+    (edgeLaw q h0 h1).expect (fun ω => (pivotLaw I s g hs hg budget).prob
+      (fun z => i ∈ (post x g b d S ω z).1)) ≤ 1-s :=
+  survival_for q h0 h1 g s S i (fun ω z => (post x g b d S ω z).1)
+    (tracked_subset_row x g d S) hs hg budget hcol
+
+/-- Loss on one atom when the retention threshold uses an additive approximation. -/
+theorem wrong_side_loss (a approx dh di ε : ℝ) (hd : 0 ≤ di) (he : |approx - a| ≤ ε) :
+    max (dh - a*di) 0 ≤ (if approx*di < dh then dh - a*di else 0) + ε*di := by
+  have hlow := mul_le_mul_of_nonneg_right (abs_le.mp he).1 hd
+  have hhigh := mul_le_mul_of_nonneg_right (abs_le.mp he).2 hd
+  have he0 : 0 ≤ ε*di := mul_nonneg ((abs_nonneg _).trans he) hd
+  split_ifs with hh
+  · apply max_le <;> linarith
+  · apply max_le <;> linarith
+
+omit [Fintype I] [DecidableEq I] in
+/-- The exact true-coefficient potential after using `approx` for an
+internal pivot is bounded by the ideal charge plus ε times the old surviving cost.
+Each atom is charged once, including a tie in either comparison. -/
+theorem approximate_internal {x g b' dh approx ε : ℝ} (d : I → ℝ) {S T : Finset I}
+    (hg : 0 ≤ g) (hd : ∀ i ∈ S, 0 ≤ d i) (hTS : T ⊆ S)
+    (hy : mass g S ≤ 1) (hb : b' ≤ dh) (he : |approx - coefficient x (mass g S)| ≤ ε) :
+    potential x g d (retained approx dh d T) b' ≤
+      dh - (∑ i ∈ T, g * max (dh-coefficient x (mass g S)*d i) 0) + ε*cost g d T := by
+  let a := coefficient x (mass g S)
+  let U := retained approx dh d T
+  have hUS : U ⊆ S := (retained_subset approx dh d T).trans hTS
+  have hm := mass_mono hg hUS
+  have hc := mul_le_mul_of_nonneg_right (add_le_add_right
+    (mul_le_mul_of_nonneg_left hm (PhysicalPotential.B_nonneg x)) (1 + m x))
+    (cost_nonneg hg (fun i hi => hd i (hUS hi)))
+  have hb' := mul_le_mul_of_nonneg_left hb (sub_nonneg.mpr (hm.trans hy))
+  have hbase : potential x g d U b' ≤ a*cost g d U+(1-mass g U)*dh := by
+    dsimp only [a]
+    rw [coefficient_eq, potential]
+    exact add_le_add hc hb'
+  have hin (i : I) (hi : i ∈ T) :
+      g * max (dh-a*d i) 0 ≤ (if approx*d i < dh then g*(dh-a*d i) else 0) + ε*(g*d i) := by
+    have h := mul_le_mul_of_nonneg_left (wrong_side_loss a approx dh (d i) ε (hd i (hTS hi)) he) hg
+    split_ifs at h ⊢ <;> linarith only [h]
+  have hsum := Finset.sum_le_sum hin
+  have hweighted : (∑ i ∈ T, ε*(g*d i)) = ε*cost g d T := by
+    rw [PhysicalPotential.cost, mul_sum]
+  rw [sum_add_distrib, hweighted, ← sum_filter] at hsum
+  change (∑ i ∈ T, g*max (dh-a*d i) 0) ≤
+    (∑ i ∈ U, g*(dh-a*d i)) + ε*cost g d T at hsum
+  have hlinear : (∑ i ∈ U, g*(dh-a*d i)) = mass g U*dh-a*cost g d U := by
+    simp only [mul_sub, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, PhysicalPotential.cost, mass,
+      ← Finset.mul_sum]
+    ring
+  rw [hlinear] at hsum
+  change potential x g d U b' ≤ dh - (∑ i ∈ T, g * max (dh-a*d i) 0) + ε*cost g d T
+  linarith only [hbase, hsum]
+
+/-- Physical tracked set and cap when comparison uses the supplied scalar. -/
+def postAt (approx b : ℝ) (d : I → ℝ) (S : Finset I) (ω : Bits I) : Option I → Finset I × ℝ
+  | none => (S,b)
+  | some h => (if h ∈ S then retained approx (d h) d (rowSurvivors S ω h)
+               else rowSurvivors S ω h, min b (d h))
+
+def deltaAt (x x' g b approx : ℝ) (d : I → ℝ) (S : Finset I) (ω : Bits I) (z : Option I) : ℝ :=
+  let (T,cap) := postAt approx b d S ω z
+  potential x' g d T cap - potential x g d S b
+
+def chargeAt (x g b : ℝ) (d : I → ℝ) (S : Finset I) (ω : Bits I) : Option I → ℝ
+  | none => 0
+  | some h => charge (graphActions (graph ω)) x g b d S h
+
+def internalFlag (S : Finset I) : Option I → ℝ
+  | none => 0
+  | some h => if h ∈ S then 1 else 0
+
+omit [Fintype I] in
+theorem postAt_subset_row (approx b : ℝ) (d : I → ℝ) (S : Finset I) (ω : Bits I) (h : I) :
+    (postAt approx b d S ω (some h)).1 ⊆ rowSurvivors S ω h := by
+  by_cases hh : h ∈ S
+  · simpa [postAt, hh] using retained_subset approx (d h) d (rowSurvivors S ω h)
+  · simp [postAt, hh]
+
+theorem rational_survival (q : I → I → ℝ) (h0 : ∀ h i, 0 ≤ q h i) (h1 : ∀ h i, q h i ≤ 1)
+    (approx g b s : ℝ) (d : I → ℝ) (S : Finset I) (i : I)
+    (hs : 0 ≤ s) (hg : 0 ≤ g) (budget : (Fintype.card I : ℝ) * (s*g) ≤ 1)
+    (hcol : ∑ h, g*q h i = 1) :
+    (edgeLaw q h0 h1).expect (fun ω => (pivotLaw I s g hs hg budget).prob
+      (fun z => i ∈ (postAt approx b d S ω z).1)) ≤ 1-s :=
+  survival_for q h0 h1 g s S i (fun ω z => (postAt approx b d S ω z).1)
+    (postAt_subset_row approx b d S) hs hg budget hcol
+
+theorem rational_mass_decay (q : I → I → ℝ) (h0 : ∀ h i, 0 ≤ q h i) (h1 : ∀ h i, q h i ≤ 1)
+    (approx g b s : ℝ) (d : I → ℝ) (S : Finset I)
+    (hs : 0 ≤ s) (hg : 0 ≤ g) (budget : (Fintype.card I : ℝ) * (s*g) ≤ 1)
+    (hcol : ∀ i, ∑ h, g*q h i = 1) :
+    (edgeLaw q h0 h1).expect (fun ω => (pivotLaw I s g hs hg budget).expect
+      (fun z => mass g (postAt approx b d S ω z).1)) ≤ (1-s)*mass g S := by
+  let T := fun ω z => (postAt approx b d S ω z).1
+  have hsub (ω : Bits I) (z : Option I) : T ω z ⊆ S := by
+    cases z with
+    | none => rfl
+    | some h => exact (postAt_subset_row approx b d S ω h).trans (Finset.filter_subset _ _)
+  have hid (ω : Bits I) (z : Option I) :
+      mass g (T ω z) = ∑ i ∈ S, g * (if i ∈ T ω z then (1:ℝ) else 0) := by
+    have hf : S.filter (fun i => i ∈ T ω z) = T ω z := by
+      ext i
+      exact mem_filter.trans ⟨And.right, fun hi => ⟨hsub ω z hi,hi⟩⟩
+    simp only [mul_ite, mul_one, mul_zero, ← sum_filter, hf, sum_const, nsmul_eq_mul, mass]
+    ring
+  let μ := edgeLaw q h0 h1
+  let ν := pivotLaw I s g hs hg budget
+  change μ.expect (fun ω => ν.expect (fun z => mass g (T ω z))) ≤ _
+  simp_rw [hid, FiniteLaw.expect_sum, FiniteLaw.expect_mul]
+  calc
+    _ ≤ ∑ _i ∈ S, g*(1-s) := by
+      apply sum_le_sum
+      intro i _
+      exact mul_le_mul_of_nonneg_left (rational_survival q h0 h1 approx g b s d S i hs hg budget (hcol i)) hg
+    _ = _ := by simp [mass, nsmul_eq_mul]; ring
+
+theorem approximate_frozen (x g b approx ε : ℝ) (d : I → ℝ) (S : Finset I)
+    (ω : Bits I) (z : Option I) (hg : 0 ≤ g) (hd : ∀ i, 0 ≤ d i) (hy : mass g S ≤ 1)
+    (he : |approx - coefficient x (mass g S)| ≤ ε) :
+    deltaAt x x g b approx d S ω z ≤ chargeAt x g b d S ω z +
+      (ε*cost g d S)*internalFlag S z := by
+  cases z with
+  | none => simp [deltaAt, postAt, chargeAt, internalFlag]
+  | some h =>
+    by_cases hS : h ∈ S
+    · let D := graphActions (graph ω)
+      have hi : h ∈ D.ordinary ∧ D.source h ∈ S := ⟨mem_univ h,hS⟩
+      have hsubset : rowSurvivors S ω h ⊆ S := Finset.filter_subset _ _
+      have hf := approximate_internal d hg (fun i _ => hd i) hsubset hy (min_le_right b (d h)) he
+      have hv := mul_le_mul_of_nonneg_left (cost_mono hg (fun i _ => hd i) hsubset)
+        ((abs_nonneg _).trans he)
+      simp only [deltaAt, postAt, ite_eq_left hS, internalFlag, mul_one, chargeAt]
+      change _ ≤ charge D x g b d S h + ε*cost g d S
+      rw [charge, ite_eq_left hi]
+      change _ ≤ d h - (∑ i ∈ S \ D.erase h, g*max (d h - coefficient x (mass g S)*d i) 0) -
+        potential x g d S b + ε*cost g d S
+      rw [show S \ D.erase h = rowSurvivors S ω h from survivor_identity S ω h]
+      linarith only [hf, hv]
+    · have hf := frozenDelta_le_charge x g b d S ω h hg hd hy
+      rw [selected_delta] at hf
+      simpa [deltaAt, postAt, chargeAt, internalFlag, trackedAfter, hS] using hf
+
+theorem mean_chargeAt (x g b s : ℝ) (d : I → ℝ) (S : Finset I) (ω : Bits I)
+    (hs : 0 ≤ s) (hg : 0 ≤ g) (budget : (Fintype.card I : ℝ) * (s*g) ≤ 1) :
+    (pivotLaw I s g hs hg budget).expect (chargeAt x g b d S ω) = s*graphCharge x g b d S ω := by
+  rw [FiniteLaw.expect, Fintype.sum_option, graphCharge, sum_charge_relevant]
+  simp [pivotLaw, chargeAt, Finset.mul_sum, mul_assoc]
+
+theorem mean_internalFlag (g s : ℝ) (S : Finset I) (hs : 0 ≤ s) (hg : 0 ≤ g)
+    (budget : (Fintype.card I : ℝ) * (s*g) ≤ 1) :
+    (pivotLaw I s g hs hg budget).expect (internalFlag S) = s*mass g S := by
+  calc
+    _ = ∑ h : I, if h ∈ S then s*g else 0 := by
+      rw [FiniteLaw.expect, Fintype.sum_option]
+      simp [pivotLaw, internalFlag, mul_ite]
+    _ = ∑ _h ∈ S, s*g := by rw [← Finset.sum_filter]; simp
+    _ = _ := by simp [mass, nsmul_eq_mul]; ring
+
+theorem approximate_point (x g b s approx ε : ℝ) (d : I → ℝ) (S : Finset I)
+    (ω : Bits I) (z : Option I) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hg : 0 ≤ g) (hs : 0 ≤ s)
+    (hd : ∀ i, 0 ≤ d i) (hy : mass g S ≤ 1) (he : |approx - coefficient x (mass g S)| ≤ ε) :
+    deltaAt x (x*Real.exp (-s)) g b approx d S ω z ≤
+      chargeAt x g b d S ω z + (ε*cost g d S)*internalFlag S z +
+      (s*(timeRate x (mass g S)*cost g d S) + 6*s^2*cost g d S +
+        (4*s*cost g d S)*isPivot z) := by
+  let T := (postAt approx b d S ω z).1
+  let cap := (postAt approx b d S ω z).2
+  have hT : T ⊆ S := by
+    cases z with
+    | none => rfl
+    | some h => exact (postAt_subset_row approx b d S ω h).trans (Finset.filter_subset _ _)
+  have ht := clock_for_state x g cap s d S T z hx0 hx1 hg hs (fun i _ => hd i) hy hT
+    (fun hz => by subst z; rfl)
+  have hf := approximate_frozen x g b approx ε d S ω z hg hd hy he
+  change potential x g d T cap - potential x g d S b ≤ _ at hf
+  change potential (x*Real.exp (-s)) g d T cap - potential x g d S b ≤ _
+  linarith only [ht,hf]
+
+/-- A concrete graph constructed by `Taper.exists_graph` gives the same
+bound for every customer, including finite clock motion and the user-supplied
+approximation of its comparison coefficient. No real-comparison oracle for a
+strict cut is required by the definition of this transition. -/
+theorem graph_rational_step {X : Type*} [PseudoMetricSpace X] {Δ : ℕ} {g phat : ℝ}
+    {location : I → X} {own : I → Finset I} (G : Taper.GraphData Δ g phat location own)
+    (client : X) (S : Finset I) (x b s ζ approx ε : ℝ)
+    (hg : 0 < g) (hs : 0 ≤ s) (budget : (Fintype.card I : ℝ) * (s*g) ≤ 1)
+    (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hy : mass g S ≤ 1)
+    (hph0 : 0 ≤ phat) (hph1 : phat ≤ 1/2) (hζ0 : 0 ≤ ζ) (hζ1 : ζ < 1/4)
+    (hp : |phat - P x| ≤ ζ) (ha : |approx - coefficient x (mass g S)| ≤ ε) :
+    let d := fun i => dist client (location i)
+    (edgeLaw G.marginal G.marginal_nonneg G.marginal_le_one).expect (fun ω =>
+      (pivotLaw I s g hs hg.le budget).expect
+        (deltaAt x (x*Real.exp (-s)) g b approx d S ω)) ≤
+      s*(B x*g*cost g d S + 12*ζ*cost g d S + ε*cost g d S) +
+        (6+4*(Fintype.card I : ℝ)*g)*s^2*cost g d S := by
+  let d := fun i => dist client (location i)
+  let μ := edgeLaw G.marginal G.marginal_nonneg G.marginal_le_one
+  have hf := mean_graph_le x g b phat ζ d G.radius (fun h i => dist (location i) (location h))
+    G.marginal S hg hx0 hx1 hy (fun _ => dist_nonneg) G.radius_nonneg
+    G.marginal_nonneg G.marginal_le_one G.incoming_mass hph0 hph1 hζ0 hζ1 hp
+    (fun h i => by simpa only [d, dist_comm (location i) client] using
+      dist_triangle (location i) client (location h))
+    (fun h i => dist_triangle client (location i) (location h)) G.lower G.upper
+  change timeRate x (mass g S)*cost g d S + μ.expect (graphCharge x g b d S) ≤ _ at hf
+  have hpoint (ω : Bits I) := (pivotLaw I s g hs hg.le budget).expect_mono
+    (fun z => approximate_point x g b s approx ε d S ω z hx0 hx1 hg.le hs
+      (fun _ => dist_nonneg) hy ha)
+  have hmean := μ.expect_mono hpoint
+  simp only [FiniteLaw.expect_add, FiniteLaw.expect_mul, FiniteLaw.expect_const,
+    mean_chargeAt, mean_internalFlag, mean_isPivot] at hmean
+  have hcost : 0 ≤ cost g d S := cost_nonneg hg.le (fun _ _ => dist_nonneg)
+  have heps := mul_le_mul_of_nonneg_left hy
+    (mul_nonneg (mul_nonneg hs ((abs_nonneg _).trans ha)) hcost)
+  change μ.expect (fun ω => (pivotLaw I s g hs hg.le budget).expect
+    (deltaAt x (x*Real.exp (-s)) g b approx d S ω)) ≤ _
+  linarith only [hmean, mul_le_mul_of_nonneg_left hf hs, heps]
+
+end
+end UFL.Drift
+
+#print axioms UFL.Drift.graph_rational_step
+#print axioms UFL.Drift.rational_mass_decay

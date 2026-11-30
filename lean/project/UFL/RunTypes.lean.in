@@ -1,0 +1,56 @@
+import {{dependency_root}}.Combinatorics.KMedian.Process.CopyState
+
+/-! Physical state, its invariant, and the energy shared by evolution and completion. -/
+
+namespace UFL.RunState
+open Finset {{dependency_root}}.MetricKMedian {{dependency_root}}.MetricKMedian.PhysicalPotential {{dependency_root}}.MetricKMedian.CopyState
+
+noncomputable section
+variable {F J X : Type*} [Fintype F] [DecidableEq F] [Fintype J] [PseudoMetricSpace X]
+variable {Δ : ℕ}
+
+structure State (F J : Type*) (Δ : ℕ) where
+  active : Finset (F × Fin Δ)
+  tracked : J → Finset (F × Fin Δ)
+  cap : J → ℝ
+
+def Start (A : Finset (Copy (F:=F) Δ)) (S : J → Finset (Copy (F:=F) Δ)) (R : J → ℝ) :
+    State F J Δ := ⟨A,S,fun j => 5*R j⟩
+
+structure Inv (loc : F → X) (cli : J → X) (R : J → ℝ)
+    (initial : J → Finset (Copy (F:=F) Δ)) (g : ℝ) (t : State F J Δ) : Prop where
+  unit : 1 ≤ mass g t.active
+  live : ∀ j, t.tracked j ⊆ t.active
+  original : ∀ j, t.tracked j ⊆ initial j
+  cap_le : ∀ j, t.cap j ≤ 5*R j
+  witness : ∀ j, t.cap j < 5*R j →
+    ∃ f ∈ integral Δ t.active, dist (cli j) (loc f) ≤ t.cap j
+  backup : ∀ j, (¬∃ f ∈ integral Δ t.active, dist (cli j) (loc f) ≤ 5*R j) →
+    initial j ⊆ t.active
+
+theorem inv_start (A : Finset (Copy (F:=F) Δ)) (S : J → Finset (Copy (F:=F) Δ))
+    (R : J → ℝ) (loc : F → X) (cli : J → X) (g:ℝ)
+    (hm : 1 ≤ mass g A) (hS : ∀ j, S j ⊆ A) : Inv loc cli R S g (Start A S R) where
+  unit := hm
+  live := hS
+  original := fun _ => Subset.rfl
+  cap_le := fun _ => le_rfl
+  witness := fun _ h => (lt_irrefl _ h).elim
+  backup := fun j _ => hS j
+
+end
+end UFL.RunState
+
+namespace UFL.RunCost
+open Finset {{dependency_root}}.MetricKMedian.PhysicalPotential UFL.RunState
+
+noncomputable section
+variable {F J X : Type*} [Fintype F] [DecidableEq F] [Fintype J] [PseudoMetricSpace X] {Δ : ℕ}
+
+def energy (t : State F J Δ) (w : F → ℝ) (loc : F → X) (cli : J → X)
+    (x g : ℝ) (reserve : J → ℝ) : ℝ :=
+  (∑ i ∈ t.active, g*w i.1) + ∑ j, (potential x g (fun i => dist (cli j) (loc i.1))
+    (t.tracked j) (t.cap j) + reserve j * mass g (t.tracked j))
+
+end
+end UFL.RunCost

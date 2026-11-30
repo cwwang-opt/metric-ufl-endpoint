@@ -1,0 +1,1813 @@
+UFL.BinaryEndpoint.endpoint : ∃ A d,
+  ∀ {m n : ℕ} (t : UFL.DensePipeline.Table m n) (h : n = 0 ∨ 0 < m),
+    have r := UFL.BinaryEndpoint.run t h;
+    UFL.DenseEndpoint.solve t = some r.value ∧
+      r.front + r.rounding ≤ A * (UFL.DenseSize.size t + 1) ^ d ∧
+        ∀ (O : Finset (Fin m)) (a : Fin n → Fin m),
+          (∀ (j : Fin n), a j ∈ O) →
+            ↑(UFL.ExecPipeline.objective t.problem r.value.view) ≤
+              UFL.EndpointConstant.rho * ↑(UFL.Regret.integralCost t.problem.fee t.problem.d O a)
+@UFL.BinaryInput.endpoint : ∀ {m n : ℕ} (t : UFL.DensePipeline.Table m n) (h : n = 0 ∨ 0 < m),
+  have input := UFL.BinaryInput.encode (UFL.TableStream.tape t);
+  2 * UFL.DenseSize.size t ≤ input.length ∧
+    input.length ≤ 12 * UFL.DenseSize.size t ∧
+      ∃ out,
+        UFL.BinaryInput.run input = some ⟨m, ⟨n, out⟩⟩ ∧
+          ↑(UFL.ExecPipeline.objective t.problem out.view) ≤
+            UFL.EndpointConstant.rho * ↑(UFL.OptimalEndpoint.optimum t h)
+@UFL.BinaryScheduleEnvelope.for_table : ∀ {m n : ℕ} (t : UFL.DensePipeline.Table m n),
+  n = 0 ∨ 0 < m →
+    have L := UFL.DenseSize.size t;
+    have U := UFL.PrepParams.inverse m;
+    have D := UFL.Complexity.grid m U;
+    have T := UFL.Complexity.rounds m U;
+    have b := UFL.RawRoundCost.width m L;
+    UFL.RealizedRounding.binaryBudget m n D U T b + UFL.RealizedRounding.visitBudget m n D T ≤
+      UFL.BinaryScheduleEnvelope.top.weight * (L + 1) ^ UFL.BinaryScheduleEnvelope.top.degree
+UFL.BinaryStreamEndpoint.endpoint : ∃ C k,
+  ∀ {m n : ℕ} (t : UFL.DensePipeline.Table m n) (h : n = 0 ∨ 0 < m),
+    have bits := UFL.BinaryInput.encode (UFL.TableStream.tape t);
+    ∃ out work,
+      UFL.BinaryStreamEndpoint.run bits = some { solution := ⟨m, ⟨n, out⟩⟩, bodyWork := work } ∧
+        work ≤ C * (bits.length + 1) ^ k ∧
+          ↑(UFL.ExecPipeline.objective t.problem out.view) ≤
+            UFL.EndpointConstant.rho * ↑(UFL.OptimalEndpoint.optimum t h)
+@UFL.BitmapInput.build_spec : ∀ {M : ℕ} (items : List (Fin M)) (codes : List (List Bool)) (s : Finset (Fin M)),
+  List.map UFL.BinaryWords.val codes = List.map Fin.val items →
+    (∀ (i : Fin M), i ∈ items ↔ i ∈ s) →
+      ((UFL.BitmapInput.build M codes).value = List.ofFn fun i => decide (i ∈ s)) ∧
+        (UFL.BitmapInput.build M codes).ticks ≤ UFL.BitmapInput.limit M items.length
+@UFL.BitmapRows.all_rows : ∀ {α : Type} [inst : DecidableEq α] {M : ℕ} {ι : Type u_1} (e : α ≃ Fin M)
+  (sets : ι → Finset α) (inputs : (i : ι) → UFL.BitmapRows.Listed e (sets i)) (ids : List ι),
+  have out := UFL.BitmapRows.convert M (List.map (fun i => (inputs i).words) ids);
+  out.value = List.map (fun i => List.ofFn fun j => decide (e.symm j ∈ sets i)) ids ∧
+    out.ticks ≤ ids.length * (UFL.BitmapInput.limit M M + 2) + 1
+@UFL.CentralPolynomial.for_table : ∀ {m n : ℕ} (t : UFL.DensePipeline.Table m n) (v : UFL.LPMatrix.Var m n → ℚ)
+  (hv : UFL.LPMatrix.feasible v) (hm : 0 < m) (hn : 0 < n) (k : ℕ) (hk : k ∈ UFL.ScaleGrid.candidates (m + 1)),
+  have x := UFL.CentralRealized.atScale t v hv hm hn k hk;
+  have original := UFL.RealizedEnvelope.atScale t v hv hm hn k hk;
+  x.current.view = original.current.view ∧
+    x.binary + x.visits ≤
+      UFL.CentralPolynomial.top.weight * (UFL.DenseSize.size t + 1) ^ UFL.CentralPolynomial.top.degree
+@UFL.ControlledStep.physical_controller : ∀ {N J Δ : ℕ} {I : Type u_1} {X : Type u_2} [inst : Fintype I]
+  [inst_1 : DecidableEq I] [inst_2 : PseudoMetricSpace X] (p : UFL.Controller.Data N J) (idx : Fin N ≃ I) (loc : I → X)
+  (cli : Fin J → X) (own : I → Finset I) (x phat κ : ℝ) (G : {{dependency_root}}.MetricKMedian.Taper.GraphData Δ (↑p.g) phat loc own),
+  (∀ (j : Fin J) (i : I), dist (cli j) (loc i) = UFL.ControllerBinding.dAt p idx j i) →
+    (∀ (h i : Fin N), ↑(p.q h i) = G.marginal (idx h) (idx i)) →
+      0 < ↑p.g →
+        0 ≤ ↑p.s →
+          ↑(Fintype.card I) * (↑p.s * ↑p.g) ≤ 1 →
+            0 ≤ x →
+              x ≤ 1 →
+                (∀ (j : Fin J),
+                    {{dependency_root}}.MetricKMedian.PhysicalPotential.mass (↑p.g) (UFL.ControllerBinding.tracked p idx j) ≤ 1) →
+                  0 ≤ phat →
+                    phat ≤ 1 / 2 →
+                      0 ≤ κ →
+                        κ < 1 / 4 →
+                          |phat - {{dependency_root}}.MetricKMedian.Analytic.P x| ≤ κ →
+                            (∀ (j : Fin J),
+                                |↑(p.retain j) -
+                                      {{dependency_root}}.MetricKMedian.Analytic.coefficient x
+                                        ({{dependency_root}}.MetricKMedian.PhysicalPotential.mass (↑p.g)
+                                          (UFL.ControllerBinding.tracked p idx j))| ≤
+                                  2 * κ) →
+                              (∀ (j : Fin J), 0 ≤ ↑(p.tail j)) →
+                                |↑p.intercept - (1 + {{dependency_root}}.MetricKMedian.Analytic.m (x * Real.exp (-↑p.s)))| ≤ κ →
+                                  |↑p.slope - {{dependency_root}}.MetricKMedian.Analytic.B (x * Real.exp (-↑p.s))| ≤ κ →
+                                    have μ := UFL.Drift.edgeLaw G.marginal ⋯ ⋯;
+                                    have z := p.choose.1;
+                                    have C :=
+                                      ∑ j,
+                                        {{dependency_root}}.MetricKMedian.PhysicalPotential.cost (↑p.g)
+                                          (UFL.ControllerBinding.dAt p idx j) (UFL.ControllerBinding.tracked p idx j);
+                                    ∃ ω,
+                                      0 < μ.weight ω ∧
+                                        UFL.ChosenLaw.vector idx ω z = p.choose.2 ∧
+                                          UFL.JointStep.totalChange x (↑p.s) (↑p.g) (UFL.ProxyDeviation.wAt p idx) loc
+                                              cli (UFL.ControllerBinding.tracked p idx) (fun j => ↑(p.cap j))
+                                              (fun j => ↑(p.retain j)) (fun j => ↑(p.tail j)) ω (Option.map (⇑idx) z) ≤
+                                            (↑p.s * ({{dependency_root}}.MetricKMedian.Analytic.B x * ↑p.g + 14 * κ) +
+                                                  (6 + 4 * ↑(Fintype.card I) * ↑p.g) * ↑p.s ^ 2 +
+                                                4 * κ) *
+                                              C
+@UFL.ControllerPrice.batch : ∀ {N n : ℕ} (p : UFL.Controller.Data N n) (m D b u H C V : ℕ),
+  UFL.RunHeights.Bounded p u →
+    N ≤ m * D →
+      u ≤ H →
+        ∀ (ks : List (UFL.ControllerFields.Key N n)),
+          ks.length ≤ UFL.OuterPrice.capacity (UFL.OuterAssembly.layoutPrice m n D b) C V H ^ 2 →
+            have K := UFL.OuterPrice.capacity (UFL.OuterAssembly.layoutPrice m n D b) C V H;
+            have out := UFL.ControllerTape.read p u ks;
+            List.map (UFL.RationalStorage.decodeField (u + 1)) out.answers =
+                List.map (fun k => ((UFL.ControllerFields.field p k).num, (UFL.ControllerFields.field p k).den)) ks ∧
+              out.ticks ≤ UFL.OuterPrice.storePrice K
+@UFL.ControllerReachable.at_round : ∀ {m n : ℕ} (t : UFL.DensePipeline.Table m n) (v : UFL.LPMatrix.Var m n → ℚ)
+  (hv : UFL.LPMatrix.feasible v) (hm : 0 < m) (hn : 0 < n),
+  ∀ k ∈ UFL.ScaleGrid.candidates (m + 1),
+    ∀ (r : ℕ),
+      r + 1 ≤ UFL.Complexity.rounds m (UFL.PrepParams.inverse m) →
+        have b := UFL.DenseSize.size t;
+        have U := UFL.PrepParams.inverse m;
+        have T := UFL.Complexity.rounds m U;
+        have D := UFL.Complexity.grid m U;
+        have p := t.problem;
+        have P := UFL.ExecPipeline.prepare p v hv hm hn;
+        have w := fun i => UFL.ScaleGrid.factor (m + 1) k * p.fee i;
+        have g := 1 / ↑D;
+        have s := 1 / ↑(UFL.Complexity.stepDen m U);
+        have state :=
+          UFL.RunCache.runCached p.d w P.R g s (UFL.NumericSchedule.degree U T) T (UFL.RationalRun.start P.A P.S P.R) r;
+        have data :=
+          UFL.RunCache.cachedData state (UFL.RunCache.pairTable p.d) p.d w P.R g s (UFL.NumericSchedule.degree U T) r T;
+        have u := UFL.ControllerReachable.fieldWidth m b;
+        ∀ (ks : List (UFL.ControllerFields.Key state.active.card n)),
+          have out := UFL.ControllerTape.read data u ks;
+          List.map (UFL.RationalStorage.decodeField (u + 1)) out.answers =
+              List.map (fun x => ((UFL.ControllerFields.field data x).num, (UFL.ControllerFields.field data x).den))
+                ks ∧
+            out.ticks ≤
+              ks.length * (UFL.ControllerReachable.budget.weight * (b + 1) ^ UFL.ControllerReachable.budget.degree)
+@UFL.DenseEndpoint.endpoint : ∀ {m n : ℕ} (t : UFL.DensePipeline.Table m n),
+  n = 0 ∨ 0 < m →
+    ∃ out,
+      UFL.DenseEndpoint.solve t = some out ∧
+        ∀ (O : Finset (Fin m)) (a : Fin n → Fin m),
+          (∀ (j : Fin n), a j ∈ O) →
+            ↑(UFL.ExecPipeline.objective t.problem out.view) ≤
+              UFL.EndpointConstant.rho * ↑(UFL.Regret.integralCost t.problem.fee t.problem.d O a)
+@UFL.Drift.graph_rational_step : ∀ {I : Type u_1} [inst : Fintype I] [inst_1 : DecidableEq I] {X : Type u_2}
+  [inst_2 : PseudoMetricSpace X] {Δ : ℕ} {g phat : ℝ} {location : I → X} {own : I → Finset I}
+  (G : {{dependency_root}}.MetricKMedian.Taper.GraphData Δ g phat location own) (client : X) (S : Finset I) (x b s ζ approx ε : ℝ)
+  (hg : 0 < g) (hs : 0 ≤ s) (budget : ↑(Fintype.card I) * (s * g) ≤ 1),
+  0 ≤ x →
+    x ≤ 1 →
+      {{dependency_root}}.MetricKMedian.PhysicalPotential.mass g S ≤ 1 →
+        0 ≤ phat →
+          phat ≤ 1 / 2 →
+            0 ≤ ζ →
+              ζ < 1 / 4 →
+                |phat - {{dependency_root}}.MetricKMedian.Analytic.P x| ≤ ζ →
+                  |approx - {{dependency_root}}.MetricKMedian.Analytic.coefficient x ({{dependency_root}}.MetricKMedian.PhysicalPotential.mass g S)| ≤
+                      ε →
+                    have d := fun i => dist client (location i);
+                    ((UFL.Drift.edgeLaw G.marginal ⋯ ⋯).expect fun ω =>
+                        (UFL.Drift.pivotLaw I s g hs ⋯ budget).expect
+                          (UFL.Drift.deltaAt x (x * Real.exp (-s)) g b approx d S ω)) ≤
+                      s *
+                          ({{dependency_root}}.MetricKMedian.Analytic.B x * g * {{dependency_root}}.MetricKMedian.PhysicalPotential.cost g d S +
+                              12 * ζ * {{dependency_root}}.MetricKMedian.PhysicalPotential.cost g d S +
+                            ε * {{dependency_root}}.MetricKMedian.PhysicalPotential.cost g d S) +
+                        (6 + 4 * ↑(Fintype.card I) * g) * s ^ 2 * {{dependency_root}}.MetricKMedian.PhysicalPotential.cost g d S
+@UFL.EndToEnd.endpoint : ∀ {m n : ℕ} (p : UFL.RationalProblem.Instance m n) (h : n = 0 ∨ 0 < m) (O : Finset (Fin m))
+  (a : Fin n → Fin m),
+  (∀ (j : Fin n), a j ∈ O) →
+    ↑(UFL.ExecPipeline.objective p (UFL.EndToEnd.algorithm p h)) ≤
+      UFL.EndpointConstant.rho * ↑(UFL.Regret.integralCost p.fee p.d O a)
+UFL.EndpointInterval.bracket : 14630555133 / 10000000000 < UFL.EndpointConstant.rho ∧
+  UFL.EndpointConstant.rho < 14630555134 / 10000000000
+@UFL.ExecPipeline.solve_bound : ∀ {m n : ℕ} (p : UFL.RationalProblem.Instance m n) (v : UFL.LPMatrix.Var m n → ℚ)
+  (hv : UFL.LPMatrix.feasible v),
+  ↑(UFL.ExecPipeline.objective p (UFL.ExecPipeline.solve p v hv)) ≤
+    (UFL.EndpointConstant.rho - 1 / 200 / ↑(m + 1)) * ↑(UFL.ExecPipeline.fractionalCost p v)
+UFL.FrontBitEnvelope.uniform : ∃ C k,
+  ∀ (m n b s : ℕ),
+    m ≤ s →
+      n ≤ s →
+        b ≤ s →
+          UFL.RegretBinarySolve.allowance m n b + UFL.BinaryPreparing.allowance m n (UFL.Regret.outputBits m n) b ≤
+            C * (s + 1) ^ k
+UFL.InputEnvelope.uniform : ∃ C k,
+  ∀ {m n : ℕ} (t : UFL.DensePipeline.Table m n),
+    n = 0 ∨ 0 < m →
+      have b := UFL.DenseSize.size t;
+      UFL.Regret.workBudget m n +
+          UFL.RationalWork.allowance (UFL.PolynomialEnvelope.Form.eval m n b UFL.InputEnvelope.widths + 1) ≤
+        C * (b + 1) ^ k
+@UFL.LPInterface.assignment_endpoint : ∀ {m n : ℕ} {X : Type u_1} [inst : PseudoMetricSpace X]
+  (p : UFL.LPInterface.Input m n X),
+  UFL.LPInterface.GridOracle p.loc p.cli →
+    ∀ (rho : ℝ),
+      rho = 1 + 2 * Real.exp (-rho) →
+        ∃ O a,
+          (∀ (j : Fin n), a j ∈ O) ∧
+            ∑ i ∈ O, ↑(p.fee i) + ∑ j, ↑(p.d j (a j)) ≤
+              (rho - 1 / 200 / ↑(m + 1)) * (↑(UFL.LPInterface.openLP p) + ↑(UFL.LPInterface.connLP p))
+@UFL.LPBridge.metric_ufl_integrality_gap : ∀ {m n : ℕ} {X : Type u_1} [inst : PseudoMetricSpace X]
+  (p : UFL.LPInterface.Input m n X),
+  ∃ O a,
+    (∀ (j : Fin n), a j ∈ O) ∧
+      ∑ i ∈ O, ↑(p.fee i) + ∑ j, ↑(p.d j (a j)) ≤
+        (UFL.EndpointConstant.rho - 1 / 200 / ↑(m + 1)) * (↑(UFL.LPInterface.openLP p) + ↑(UFL.LPInterface.connLP p))
+@UFL.MeasuredEndpoint.cost_and_operations : ∀ {m n : ℕ} (t : UFL.DensePipeline.Table m n) (h : n = 0 ∨ 0 < m),
+  have r := UFL.MeasuredEndpoint.program t h;
+  UFL.DenseEndpoint.solve t = some r.value ∧
+    r.ticks ≤ UFL.MeasuredEndpoint.bound m n ∧
+      ∀ (O : Finset (Fin m)) (a : Fin n → Fin m),
+        (∀ (j : Fin n), a j ∈ O) →
+          ↑(UFL.ExecPipeline.objective t.problem r.value.view) ≤
+            UFL.EndpointConstant.rho * ↑(UFL.Regret.integralCost t.problem.fee t.problem.d O a)
+UFL.MeasuredPolynomial.endpoint : ∃ C k,
+  ∀ {m n : ℕ} (t : UFL.DensePipeline.Table m n) (h : n = 0 ∨ 0 < m),
+    have r := UFL.MeasuredEndpoint.program t h;
+    UFL.DenseEndpoint.solve t = some r.value ∧
+      r.ticks ≤ C * (UFL.DenseSize.size t + 1) ^ k ∧
+        ∀ (O : Finset (Fin m)) (a : Fin n → Fin m),
+          (∀ (j : Fin n), a j ∈ O) →
+            ↑(UFL.ExecPipeline.objective t.problem r.value.view) ≤
+              UFL.EndpointConstant.rho * ↑(UFL.Regret.integralCost t.problem.fee t.problem.d O a)
+@UFL.OptimalEndpoint.endpoint : ∀ {m n : ℕ} (t : UFL.DensePipeline.Table m n) (h : n = 0 ∨ 0 < m),
+  ∃ out,
+    UFL.DenseEndpoint.solve t = some out ∧
+      ↑(UFL.ExecPipeline.objective t.problem out.view) ≤ UFL.EndpointConstant.rho * ↑(UFL.OptimalEndpoint.optimum t h)
+UFL.OuterActual.commonPrepared : ∃ K d,
+  ∀ {m n : ℕ} (t : UFL.DensePipeline.Table m n) (v : UFL.LPMatrix.Var m n → ℚ) (hv : UFL.LPMatrix.feasible v)
+    (hm : 0 < m) (hn : 0 < n) (P : UFL.ExecPipeline.Prepared t.problem v)
+    (hp : P = UFL.ExecPipeline.prepare t.problem v hv hm hn),
+    (UFL.OuterActual.runPrepared t v hv hm hn P hp).ticks ≤ K * (UFL.DenseSize.size t + 1) ^ d
+@UFL.OuterActual.correctPrepared : ∀ {m n : ℕ} (t : UFL.DensePipeline.Table m n) (v : UFL.LPMatrix.Var m n → ℚ)
+  (hv : UFL.LPMatrix.feasible v) (hm : 0 < m) (hn : 0 < n) (P : UFL.ExecPipeline.Prepared t.problem v)
+  (hp : P = UFL.ExecPipeline.prepare t.problem v hv hm hn),
+  (UFL.OuterActual.runPrepared t v hv hm hn P hp).value =
+    UFL.DenseEndpoint.pack (UFL.ExecPipeline.solution t.problem (UFL.ExecPipeline.scan t.problem P hm))
+@UFL.PhysicalFees.physical_fee_martingale : ∀ {I : Type u_1} [inst : Fintype I] [inst_1 : DecidableEq I] (s g : ℝ)
+  (w : I → ℝ) (q : I → I → ℝ) (h0 : ∀ (h i : I), 0 ≤ q h i) (h1 : ∀ (h i : I), q h i ≤ 1),
+  (∀ (i : I), ∑ h, g * q h i = 1) →
+    ∀ (hs : 0 ≤ s) (hg : 0 ≤ g) (budget : ↑(Fintype.card I) * (s * g) ≤ 1),
+      ((UFL.Drift.edgeLaw q h0 h1).expect fun ω =>
+          (UFL.Drift.pivotLaw I s g hs hg budget).expect (UFL.PhysicalFees.feeChange g w ω)) =
+        0
+@UFL.PhysicalStoreBound.at_round : ∀ {m n : ℕ} (t : UFL.DensePipeline.Table m n) (v : UFL.LPMatrix.Var m n → ℚ)
+  (hv : UFL.LPMatrix.feasible v) (hm : 0 < m) (hn : 0 < n),
+  ∀ k ∈ UFL.ScaleGrid.candidates (m + 1),
+    ∀ (r : ℕ),
+      r + 1 ≤ UFL.Complexity.rounds m (UFL.PrepParams.inverse m) →
+        have B := UFL.DenseSize.size t;
+        have U := UFL.PrepParams.inverse m;
+        have T := UFL.Complexity.rounds m U;
+        have D := UFL.Complexity.grid m U;
+        have p := t.problem;
+        have P := UFL.ExecPipeline.prepare p v hv hm hn;
+        have w := fun i => UFL.ScaleGrid.factor (m + 1) k * p.fee i;
+        have g := 1 / ↑D;
+        have s := 1 / ↑(UFL.Complexity.stepDen m U);
+        have state :=
+          UFL.RunCache.runCached p.d w P.R g s (UFL.NumericSchedule.degree U T) T (UFL.RationalRun.start P.A P.S P.R) r;
+        have data :=
+          UFL.RunCache.cachedData state (UFL.RunCache.pairTable p.d) p.d w P.R g s (UFL.NumericSchedule.degree U T) r T;
+        have u := UFL.ControllerReachable.fieldWidth m B;
+        have b := UFL.OuterAssembly.width m B;
+        have Z := UFL.OuterActual.centralSize m n B (UFL.OuterAssembly.layoutPrice m n D b);
+        ∀ (ks : List (UFL.ControllerFields.Key state.active.card n)),
+          ks.length ≤ Z ^ 2 →
+            have out := UFL.ControllerTape.read data u ks;
+            List.map (UFL.RationalStorage.decodeField (u + 1)) out.answers =
+                List.map (fun j => ((UFL.ControllerFields.field data j).num, (UFL.ControllerFields.field data j).den))
+                  ks ∧
+              out.ticks ≤ UFL.OuterPrice.storePrice Z
+@UFL.RawBinaryProbe.reachable : ∀ {m n : ℕ} (t : UFL.DensePipeline.Table m n) (v : UFL.LPMatrix.Var m n → ℚ)
+  (hv : UFL.LPMatrix.feasible v) (hm : 0 < m) (hn : 0 < n),
+  ∀ k ∈ UFL.ScaleGrid.candidates (m + 1),
+    ∀ (r : ℕ),
+      r + 1 ≤ UFL.Complexity.rounds m (UFL.PrepParams.inverse m) →
+        have p := t.problem;
+        have U := UFL.PrepParams.inverse m;
+        have T := UFL.Complexity.rounds m U;
+        have P := UFL.ExecPipeline.prepare p v hv hm hn;
+        have D := UFL.Complexity.grid m U;
+        have b := UFL.DenseSize.size t;
+        have w := fun i => UFL.ScaleGrid.factor (m + 1) k * p.fee i;
+        have g := 1 / ↑D;
+        have s := 1 / ↑(UFL.Complexity.stepDen m U);
+        have state :=
+          UFL.RunCache.runCached p.d w P.R g s (UFL.NumericSchedule.degree U T) T (UFL.RationalRun.start P.A P.S P.R) r;
+        have data :=
+          UFL.RunCache.cachedData state (UFL.RunCache.pairTable p.d) p.d w P.R g s (UFL.NumericSchedule.degree U T) r T;
+        ∀ (z : Option (Fin state.active.card)) (ks : List (Fin state.active.card)) (i : Fin state.active.card)
+          (a : Bool),
+          have G := (data.source z).value;
+          UFL.RawBinaryProbe.FastScore (UFL.PolynomialEnvelope.Form.eval m n b UFL.RawBinaryProbe.height)
+            (UFL.RawBinaryProbe.cost.weight * (b + 1) ^ UFL.RawBinaryProbe.cost.degree) data z
+            (UFL.DeRand.setAt (UFL.DeRand.greedyBy G ks (data.remaining z)) i (UFL.DeRand.bitVal a))
+@UFL.RealizedRounding.end_to_end : ∀ {J m Δ : ℕ} (d : Fin J → Fin m → ℚ) (w : Fin m → ℚ) (R : Fin J → ℚ) (g s : ℚ)
+  (U T b : ℕ) (A : Finset (UFL.RationalRun.Slot m Δ)) (S : Fin J → Finset (UFL.RationalRun.Slot m Δ))
+  (hd : ∀ (j : Fin J) (i : Fin m), UFL.ScoreBits.Fits (d j i) b) (hw : ∀ (i : Fin m), UFL.ScoreBits.Fits (w i) b)
+  (hR : ∀ (j : Fin J), UFL.ScoreBits.Fits (R j) b) (hg : UFL.ScoreBits.Fits g b) (hs : UFL.ScoreBits.Fits s b),
+  have a := UFL.RealizedRounding.executeRounds d w R g s U T b A S hd hw hR hg hs;
+  a.current.view = UFL.RunCache.runCached d w R g s (UFL.NumericSchedule.degree U T) T (UFL.RationalRun.start A S R) T ∧
+    a.binary ≤ UFL.RealizedRounding.binaryBudget m J Δ U T b ∧ a.visits ≤ UFL.RealizedRounding.visitBudget m J Δ T
+@UFL.Regret.binary_comparator : ∀ {m n : ℕ} (f : Fin m → ℚ) (d : Fin n → Fin m → ℚ) (hf : ∀ (i : Fin m), 0 ≤ f i)
+  (hd : ∀ (j : Fin n) (i : Fin m), 0 ≤ d j i) (i₀ : Fin m) (b : ℕ),
+  (∀ (i : Fin m), UFL.ScoreBits.Fits (f i) b) →
+    (∀ (j : Fin n) (i : Fin m), UFL.ScoreBits.Fits (d j i) b) →
+      have D := UFL.Regret.mkData f d hf hd i₀;
+      have out := UFL.Regret.measuredSolve f d hf hd i₀;
+      have H := UFL.Regret.wordBound m n b;
+      out.1 = UFL.Regret.solve f d hf hd i₀ ∧
+        out.2 ≤ UFL.Regret.workBudget m n ∧
+          UFL.ScoreBits.Fits (↑out.2) (UFL.Regret.intBits (UFL.Regret.workBudget m n)) ∧
+            UFL.Regret.Feasible out.1 ∧
+              (∀ (S : Finset (Fin m)) (a : Fin n → Fin m),
+                  (∀ (j : Fin n), a j ∈ S) →
+                    UFL.Regret.fractionalCost f d out.1 ≤
+                      (1 + 1 / (1000 * (↑m + 1))) * UFL.Regret.integralCost f d S a) ∧
+                UFL.ScoreBits.Fits D.B H ∧
+                  (∀ (J : Finset (Fin n)), UFL.ScoreBits.Fits (∑ j ∈ J, (f (D.base j) + d j (D.base j))) H) ∧
+                    (∀ k ≤ UFL.Regret.horizon m n,
+                        have s := UFL.Regret.run D (UFL.Regret.charge m n) k;
+                        (∀ (j : Fin n) (i : Fin m),
+                            UFL.ScoreBits.Fits (UFL.Regret.price D (UFL.Regret.charge m n) s j i) H) ∧
+                          (∀ (i : Fin m), UFL.ScoreBits.Fits (UFL.Regret.sitePrice D (UFL.Regret.charge m n) s i) H) ∧
+                            ∀ (i : Fin m) (J : Finset (Fin n)),
+                              have p := ∑ j ∈ J, ↑(s.weight j i);
+                              UFL.ScoreBits.Fits p H ∧ UFL.ScoreBits.Fits (D.B * p) H) ∧
+                      (∀ (j : Fin n) (i : Fin m), UFL.ScoreBits.Fits (out.1.x j i) (UFL.Regret.outputBits m n)) ∧
+                        (∀ (i : Fin m), UFL.ScoreBits.Fits (out.1.y i) (UFL.Regret.outputBits m n)) ∧
+                          UFL.Regret.PrefixFits f d out.1 H ∧
+                            UFL.Regret.PrefixFits f d (UFL.Regret.candidate D) H ∧
+                              UFL.Regret.PrefixFits f d
+                                (UFL.Regret.integralFraction (Finset.image D.base Finset.univ) D.base) H
+@UFL.Regret.solve_spec : ∀ {m n : ℕ} (f : Fin m → ℚ) (d : Fin n → Fin m → ℚ) (hf : ∀ (i : Fin m), 0 ≤ f i)
+  (hd : ∀ (j : Fin n) (i : Fin m), 0 ≤ d j i) (i₀ : Fin m),
+  have z := UFL.Regret.solve f d hf hd i₀;
+  UFL.Regret.Feasible z ∧
+    ∀ (S : Finset (Fin m)) (a : Fin n → Fin m),
+      (∀ (j : Fin n), a j ∈ S) →
+        UFL.Regret.fractionalCost f d z ≤ (1 + 1 / (1000 * (↑m + 1))) * UFL.Regret.integralCost f d S a
+UFL.RunAccuracy.full_budget : ∀ (m U : ℕ),
+  1 ≤ m →
+    1 ≤ U →
+      have D := UFL.Complexity.grid m U;
+      have T := UFL.Complexity.rounds m U;
+      have g := 1 / ↑D;
+      have s := 1 / ↑(UFL.Complexity.stepDen m U);
+      have κ := ↑(UFL.NumericSchedule.tolerance U T);
+      5 * ↑D * (1 - s) ^ T + ↑T * (s * g + (6 + 4 * ↑m) * s ^ 2 + 18 * κ) ≤ 1 / (8 * ↑U)
+UFL.RunBitBudget.scheduled_height : ∀ (m J U b : ℕ) (d : Fin J → Fin m → ℚ) (w : Fin m → ℚ) (R : Fin J → ℚ)
+  (A : Finset (UFL.RationalRun.Slot m (UFL.Complexity.grid m U)))
+  (S : Fin J → Finset (UFL.RationalRun.Slot m (UFL.Complexity.grid m U))),
+  (∀ (j : Fin J) (i : Fin m), UFL.ScoreBits.Fits (d j i) b) →
+    (∀ (i : Fin m), UFL.ScoreBits.Fits (w i) b) →
+      (∀ (j : Fin J), UFL.ScoreBits.Fits (R j) b) →
+        ∀ (r : ℕ),
+          r + 1 ≤ UFL.Complexity.rounds m U →
+            have Δ := UFL.Complexity.grid m U;
+            have T := UFL.Complexity.rounds m U;
+            have g := 1 / ↑Δ;
+            have s := 1 / ↑(UFL.Complexity.stepDen m U);
+            have n := UFL.NumericSchedule.degree U T;
+            have t := UFL.RationalRun.run d w R g s n T (UFL.RationalRun.start A S R) r;
+            have p := UFL.RationalRun.data t d w R g s n r T;
+            ∀ (z : Option (Fin t.active.card)) (ks : List (Fin t.active.card)) (i : Fin t.active.card) (bit : Bool),
+              have f := (p.source z).value;
+              UFL.ScoreBits.Fits
+                (f (UFL.DeRand.setAt (UFL.DeRand.greedyBy f ks (p.remaining z)) i (UFL.DeRand.bitVal bit)))
+                (UFL.RunBitBudget.maximumHeight m J U b)
+UFL.RunBudget.charged_total : ∀ (m J U : ℕ) (d : Fin J → Fin m → ℚ) (w : Fin m → ℚ) (R : Fin J → ℚ)
+  (init : UFL.RationalRun.State m J (UFL.Complexity.grid m U)),
+  have T := UFL.Complexity.rounds m U;
+  have e :=
+    UFL.RunBudget.execute (UFL.RunCache.pairTable d) d w R (1 / ↑(UFL.Complexity.grid m U))
+      (1 / ↑(UFL.Complexity.stepDen m U)) (UFL.NumericSchedule.degree U T) T init T;
+  UFL.RunBudget.startupAllowance m J + e.2.arithmetic ≤
+    UFL.RunBudget.startupAllowance m J + UFL.RunBudget.scheduleWork m J U
+UFL.ScheduleExample.one_site : UFL.ScheduleExample.reference 1 (UFL.PrepParams.inverse 1) =
+  (26, 4503599627370496, 65520000000, 57)
+@UFL.TableDecode.original : ∀ {m n : ℕ} (t : UFL.DensePipeline.Table m n),
+  UFL.TableDecode.decode (UFL.TableStream.tape t) = UFL.TableDecode.data t
+@UFL.TableStream.comparable : ∀ {m n : ℕ} (t : UFL.DensePipeline.Table m n),
+  UFL.DenseSize.size t ≤ List.length (UFL.TableStream.tape t) ∧
+    List.length (UFL.TableStream.tape t) ≤ 6 * UFL.DenseSize.size t
+@UFL.TapedBits.run : ∀ {N J : ℕ} (p : UFL.Controller.Data N J) (u M : ℕ) (hp : UFL.RunHeights.Bounded p u) (hN : N ≤ M)
+  (z : Option (Fin N)) (is : List (Fin N)) (x : UFL.TapedBits.Frame N (2 * u + 1)),
+  have out := UFL.TapedBits.go p u M hp hN z is x;
+  out.frame.bits.array = (UFL.ArrayChooser.fixBits (p.source z).value is x.bits.array).1 ∧
+    out.frame.stored.tape = UFL.WordStore.wire (UFL.BitTapeStore.repr out.frame.bits.array (2 * u + 1)) ∧
+      out.binary ≤ is.length * UFL.BinaryChooser.bitBudget N J M u ∧
+        out.tapeTicks ≤ is.length * UFL.TapedBits.phaseFee N J u
+UFL.UniformBudget.uniform : ∃ C k,
+  ∀ (m n b size : ℕ),
+    m ≤ size →
+      n ≤ size →
+        b ≤ size →
+          UFL.RunBudget.startupAllowance m n + UFL.RunBudget.scheduleWork m n (UFL.PrepParams.inverse m) +
+                UFL.RunBitBudget.maximumHeight m n (UFL.PrepParams.inverse m) b +
+              UFL.Regret.horizon m n ≤
+            C * (size + 1) ^ k
+UFL.WordStore.binary_execution_bound : ∀ (M W K : ℕ) (ops : List UFL.WordStore.BinaryRequest)
+  (s : List UFL.WordStore.Word),
+  s.length = M →
+    (∀ w ∈ s, List.length w ≤ W) →
+      (∀ r ∈ ops, List.length r.address ≤ K ∧ UFL.BinaryWords.val r.address < M) →
+        (∀ r ∈ ops, ∀ w ∈ r.write, List.length w ≤ W) →
+          ∃ ans final,
+            UFL.WordStore.Legal M W (List.map UFL.WordStore.decodeRequest ops) s ans final ∧
+              (UFL.WordStore.runBinary ops (UFL.WordStore.wire s)).answers = ans ∧
+                (UFL.WordStore.runBinary ops (UFL.WordStore.wire s)).finalTape = UFL.WordStore.wire final ∧
+                  (UFL.WordStore.runBinary ops (UFL.WordStore.wire s)).ticks ≤
+                    ops.length * (K * (3 * M + 3) + 1 + (4 * (M * (W + 1)) + 2 * W + 1))
+UFL.WordEnvelope.for_table : ∀ (slots field bits calls : UFL.PolynomialEnvelope.Form),
+  ∃ C k,
+    ∀ {m n : ℕ} (t : UFL.DensePipeline.Table m n),
+      n = 0 ∨ 0 < m →
+        ∀ (M W K : ℕ) (ops : List UFL.WordStore.BinaryRequest) (s : List UFL.WordStore.Word),
+          have b := UFL.DenseSize.size t;
+          M ≤ UFL.PolynomialEnvelope.Form.eval m n b slots →
+            W ≤ UFL.PolynomialEnvelope.Form.eval m n b field →
+              K ≤ UFL.PolynomialEnvelope.Form.eval m n b bits →
+                ops.length ≤ UFL.PolynomialEnvelope.Form.eval m n b calls →
+                  s.length = M →
+                    (∀ w ∈ s, List.length w ≤ W) →
+                      (∀ r ∈ ops, List.length r.address ≤ K ∧ UFL.BinaryWords.val r.address < M) →
+                        (∀ r ∈ ops, ∀ w ∈ r.write, List.length w ≤ W) →
+                          ∃ a f,
+                            UFL.WordStore.Legal M W (List.map UFL.WordStore.decodeRequest ops) s a f ∧
+                              (UFL.WordStore.runBinary ops (UFL.WordStore.wire s)).answers = a ∧
+                                (UFL.WordStore.runBinary ops (UFL.WordStore.wire s)).finalTape = UFL.WordStore.wire f ∧
+                                  (UFL.WordStore.runBinary ops (UFL.WordStore.wire s)).ticks ≤ C * (b + 1) ^ k
+'UFL.ArrayChooser.read_set' depends on axioms: [propext, Quot.sound]
+'UFL.ArrayChooser.read_ofFn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ArrayChooser.fix_spec' depends on axioms: [propext, Quot.sound]
+'UFL.ArrayChooser.choose_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ArrayChooser.choose_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Augment.opening_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Augment.residual_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Augment.breakpoint_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Augment.finite_charge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Augment.interval_charge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Augment.sum_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Augment.high_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Augment.charge_log_form' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Augment.finite_augmentation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Augment.comparator_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Augment.greedy_moves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Augment.compose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Augment.trace_endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryAdvance.row_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryAdvance.advance_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryChooser.bits_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryChooser.choose_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryCopy.run_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryDivision.division_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryDivision.outputs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryDivision.half' depends on axioms: [propext, Quot.sound]
+'UFL.BinaryDivision.gcd_pass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryEndpoint.positive_limits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryEndpoint.endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryFrontProgram.execute_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryFrontScan.pair_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryFrontScan.scan_spec' depends on axioms: [propext, Quot.sound]
+'UFL.BinaryFrontScan.all_least' depends on axioms: [propext]
+'UFL.BinaryFrontScan.choose_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryFrontScan.prefix_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryInput.read' depends on axioms: [propext, Quot.sound]
+'UFL.BinaryInput.length' depends on axioms: [propext, Quot.sound]
+'UFL.BinaryInput.endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryInterpret.binaryWorkPassCost_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryWorkPassCost_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryWorkPairCost_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryWorkPairCost_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryNormalizeAllowance_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryNormalizeAllowance_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.rationalWorkAllowance_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.rationalWorkAllowance_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.numericScheduleDegree_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.numericScheduleDegree_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.clockBitsTermBits_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.clockBitsTermBits_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.clockBitsSeriesBits_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.clockBitsSeriesBits_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.clockBitsCoeffBits_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.clockBitsCoeffBits_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.taperHeightBreakBits_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.taperHeightBreakBits_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.taperHeightCandidateBits_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.taperHeightCandidateBits_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.taperHeightMarginalBits_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.taperHeightMarginalBits_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.scoreBitsRowBits_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.scoreBitsRowBits_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.runHeightsClkBits_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.runHeightsClkBits_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.runHeightsInitialBits_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.runHeightsInitialBits_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.runHeightsFieldBits_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.runHeightsFieldBits_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.runHeightsScoreBits_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.runHeightsScoreBits_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.stepCountsScoreCost_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.stepCountsScoreCost_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.physicalOperandsObjectiveWidth_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.physicalOperandsObjectiveWidth_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.scalarProgramPerGate_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.scalarProgramPerGate_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.rationalSetupCostLeafAllowance_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.rationalSetupCostLeafAllowance_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.compiledClockLengthBound_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.compiledClockLengthBound_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.compiledTaperKnotCount_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.compiledTaperKnotCount_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.compiledTaperKnotWidth_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.compiledTaperKnotWidth_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.compiledTaperRootWidth_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.compiledTaperRootWidth_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.compiledTaperTrialWidth_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.compiledTaperTrialWidth_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.compiledTaperMassWidth_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.compiledTaperMassWidth_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.compiledTaperTestedWidth_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.compiledTaperTestedWidth_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.compiledTaperLengthBound_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.compiledTaperLengthBound_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.compiledColumnLengthBound_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.compiledColumnLengthBound_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.clockBundleInputWidth_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.clockBundleInputWidth_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.clockBundleCallBudget_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.clockBundleCallBudget_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.physicalColumnBinaryBudget_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.physicalColumnBinaryBudget_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.physicalColumnVisitBudget_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.physicalColumnVisitBudget_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.phaseSupplierSmallFee_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.phaseSupplierSmallFee_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.phaseSupplierBinaryBudget_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.phaseSupplierBinaryBudget_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.phaseSupplierVisitBudget_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.phaseSupplierVisitBudget_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryAdvanceGuardBudget_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryAdvanceGuardBudget_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryChooserPrepBudget_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryChooserPrepBudget_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryChooserScoreBudget_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryChooserScoreBudget_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryChooserWeightBudget_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryChooserWeightBudget_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryChooserVectorBudget_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryChooserVectorBudget_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryChooserWidth_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryChooserWidth_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryChooserPivotBudget_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryChooserPivotBudget_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryChooserBitBudget_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryChooserBitBudget_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryChooserChoiceBudget_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryChooserChoiceBudget_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryRoundingStageBits_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryRoundingStageBits_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryRoundingStageVisits_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.binaryRoundingStageVisits_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.realizedRoundingMetricFee_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.realizedRoundingMetricFee_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.realizedRoundingBinaryBudget_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.realizedRoundingBinaryBudget_expression' depends on axioms: [propext]
+'UFL.BinaryInterpret.realizedRoundingVisitBudget_value' depends on axioms: [propext]
+'UFL.BinaryInterpret.realizedRoundingVisitBudget_expression' depends on axioms: [propext]
+'UFL.BinaryNatural.binaryWorkPassCost_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.binaryWorkPairCost_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.binaryNormalizeAllowance_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.rationalWorkAllowance_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.numericScheduleDegree_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.clockBitsTermBits_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.clockBitsSeriesBits_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.clockBitsCoeffBits_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.taperHeightBreakBits_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.taperHeightCandidateBits_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.taperHeightMarginalBits_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.scoreBitsRowBits_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.runHeightsClkBits_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.runHeightsInitialBits_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.runHeightsFieldBits_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.runHeightsScoreBits_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.stepCountsScoreCost_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.physicalOperandsObjectiveWidth_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.scalarProgramPerGate_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.rationalSetupCostLeafAllowance_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.compiledClockLengthBound_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.compiledTaperKnotCount_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.compiledTaperKnotWidth_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.compiledTaperRootWidth_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.compiledTaperTrialWidth_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.compiledTaperMassWidth_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.compiledTaperTestedWidth_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.compiledTaperLengthBound_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.compiledColumnLengthBound_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.clockBundleInputWidth_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.clockBundleCallBudget_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.physicalColumnBinaryBudget_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.physicalColumnVisitBudget_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.phaseSupplierSmallFee_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.phaseSupplierBinaryBudget_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.phaseSupplierVisitBudget_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.binaryAdvanceGuardBudget_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.binaryChooserPrepBudget_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.binaryChooserScoreBudget_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.binaryChooserWeightBudget_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.binaryChooserVectorBudget_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.binaryChooserWidth_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.binaryChooserPivotBudget_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.binaryChooserBitBudget_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.binaryChooserChoiceBudget_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.binaryRoundingStageBits_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.binaryRoundingStageVisits_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.realizedRoundingMetricFee_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.realizedRoundingBinaryBudget_nat' depends on axioms: [propext]
+'UFL.BinaryNatural.realizedRoundingVisitBudget_nat' depends on axioms: [propext]
+'UFL.BinaryNormalize.normalize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryPreparing.prepare_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryProduct.ones' depends on axioms: [propext, Quot.sound]
+'UFL.BinaryProduct.difference_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryProduct.addition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryProduct.multiplication' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryRounding.allowance_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryRounding.choice_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryRounding.execution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryScheduleEnvelope.for_table' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryStreamEndpoint.invoked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryStreamEndpoint.endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryWords.bit_lt' does not depend on any axioms
+'UFL.BinaryWords.val_lt' depends on axioms: [propext, Quot.sound]
+'UFL.BinaryWords.bit_parity' depends on axioms: [propext]
+'UFL.BinaryWords.encode_val' depends on axioms: [propext, Quot.sound]
+'UFL.BinaryWords.cell' does not depend on any axioms
+'UFL.BinaryWords.split_word' does not depend on any axioms
+'UFL.BinaryWords.sub_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryWords.subtract_or_keep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryWork.encode_length' depends on axioms: [propext]
+'UFL.BinaryWork.division' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BinaryWork.gcd_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BitEndpointCore.valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BitEndpointCore.openings' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BitEndpointCore.output_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BitEndpointCore.merge_limit' depends on axioms: [propext]
+'UFL.BitEndpointCore.cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BitReceipt.close' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BitTapeStore.put_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BitTapeStore.unpack_value' does not depend on any axioms
+'UFL.BitmapInput.pad_spec' depends on axioms: [propext, Quot.sound]
+'UFL.BitmapInput.normalize_spec' depends on axioms: [propext, Quot.sound]
+'UFL.BitmapInput.positions_all' depends on axioms: [propext]
+'UFL.BitmapInput.domain_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BitmapInput.indices' depends on axioms: [propext, Quot.sound]
+'UFL.BitmapInput.build_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BitmapRows.row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BitmapRows.all_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryBitExtra.ceilPass_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryBitExtra.copy_operand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryBitExtra.copyPass_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryBitExtra.tie_code_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryBitExtra.natBits' depends on axioms: [propext, Quot.sound]
+'UFL.BoundaryBitExtra.prepareCopy_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryDistances.near_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryDistances.near_ticks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryDistances.sum_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryDistances.sum_ticks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryDistances.score_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryDistances.score_ticks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryDistances.greedy_distance_reads' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryGreedy.all_value' depends on axioms: [propext, Quot.sound]
+'UFL.BoundaryGreedy.all_ticks' depends on axioms: [propext, Quot.sound]
+'UFL.BoundaryGreedy.keep_mem' depends on axioms: [propext]
+'UFL.BoundaryGreedy.keep_ticks' depends on axioms: [propext, Quot.sound]
+'UFL.BoundaryGreedy.maximal_spec' depends on axioms: [propext, Quot.sound]
+'UFL.BoundaryGreedy.max_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryGreedy.max_ticks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryGreedy.step_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryGreedy.step_ticks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryGreedy.run_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryGreedy.run_ticks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryGreedy.score_probe_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryHeight.near_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryHeight.clipped_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryHeight.score_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryHeight.state_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryHeight.scale_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryHeight.scaled_fee_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryHeight.trim_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryHeight.snapped_operand_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryHeight.radius_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryHeight.cached_radius' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryHeight.prepare_radius_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryHeight.cross_operands' depends on axioms: [propext]
+'UFL.BoundaryLeaves.rep_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryLeaves.assign_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryLeaves.unserved_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryLeaves.unserved_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryLeaves.slotMem_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryLeaves.slotMem_ticks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryLeaves.full_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryLeaves.integral_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryMeter.map_value' depends on axioms: [propext]
+'UFL.BoundaryMeter.map_calls' depends on axioms: [propext, Quot.sound]
+'UFL.BoundaryMeter.scan_value' does not depend on any axioms
+'UFL.BoundaryMeter.scan_cost_calls' depends on axioms: [propext, Quot.sound]
+'UFL.BoundaryMeter.prefix_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryMeter.prefix_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryMeter.orbit_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryMeter.iter_budget' depends on axioms: [propext]
+'UFL.BoundaryMeter.orbit_calls' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryObjective.value_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryObjective.read_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryObjective.scan_eq' does not depend on any axioms
+'UFL.BoundaryObjective.scan_ticks' depends on axioms: [propext, Quot.sound]
+'UFL.BoundaryObjective.scalar_reads' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryPacking.apart_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryPacking.apart_ticks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryPacking.survivors_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryPacking.survivors_ticks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryPacking.pack_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryPacking.pack_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryPrepare.copy_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryPrepare.group_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryPrepare.group_ticks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryPrepare.map_ticks_le' depends on axioms: [propext, Quot.sound]
+'UFL.BoundaryPrepare.unions_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryPrepare.active_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryPrepare.cached_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryPrepare.cached_A' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryPrepare.prepared_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryPrepare.nearest_row_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryRanks.least_ticks' depends on axioms: [propext, Quot.sound]
+'UFL.BoundaryRanks.least_spec' depends on axioms: [propext, Quot.sound]
+'UFL.BoundaryRanks.items_length' depends on axioms: [propext, Quot.sound]
+'UFL.BoundaryRanks.items_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryRanks.items_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryRanks.choose_ticks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryRanks.choose_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryRanks.firstK_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryRepeated.seek_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryRepeated.seek_ticks' depends on axioms: [propext, Quot.sound]
+'UFL.BoundaryRepeated.search_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryRepeated.search_ticks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundaryRepeated.prefix_rank_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundarySortWork.merge_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundarySortWork.native_merge_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundarySortWork.sort_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundarySortWork.finite_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BoundarySortWork.rank_items_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BundleGrid.location_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BundleGrid.group_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BundleGrid.group_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BundleGrid.group_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.BundleGrid.initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CachedExecution.step_state' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CachedExecution.step_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CachedExecution.run_meter_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CachedExecution.round_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CachedExecution.scheduled_meter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CachedGraphWork.scored_search_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CachedGraphWork.scored_column_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CachedGraphWork.matrix_charge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CachedReadTrace.raw_fields' depends on axioms: [propext, Quot.sound]
+'UFL.CachedReadTrace.residual_reads' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CachedReadTrace.initial_sweep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CachedReadTrace.plan_spec' depends on axioms: [propext, Quot.sound]
+'UFL.CachedReadTrace.tournament_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CachedReadTrace.address_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CachedReadTrace.phase_residuals' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CachedReadTrace.probe_reads' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CachedReadTrace.slot_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CachedReadTrace.tracked_probe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralAudit.covers_reads' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralAudit.end_state' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralColumns.materialized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralColumns.cell_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralColumns.same_work' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralColumns.mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralColumns.tight_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralColumns.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralMembership.guard_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralMembership.covers_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralMembership.one_pass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralMembership.duel_count' depends on axioms: [propext]
+'UFL.CentralMembership.actions_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralMembership.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralPolynomial.extra_eval' depends on axioms: [propext]
+'UFL.CentralPolynomial.form_mono' depends on axioms: [propext]
+'UFL.CentralPolynomial.extra_mono' depends on axioms: [propext]
+'UFL.CentralPolynomial.budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralPolynomial.shared_table' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralPolynomial.for_table' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralReadout.all_ids' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralReadout.ids_nodup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralReadout.scan_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralReadout.words_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralReadout.extractCols_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralReadout.physical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralRealized.shared' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CentralRealized.same' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ChosenLaw.vertex_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ChosenLaw.swap_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ChosenLaw.selected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ClockBits.moment_term_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ClockBits.exp_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ClockBits.moment_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ClockBits.a_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ClockBits.p_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ClockBits.clock_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ClockBits.coeffs_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ClockBits.schedule_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ClockBits.counted_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ClockBits.counted_fact' depends on axioms: [propext]
+'UFL.ClockBits.exp_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ClockBits.shifted_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ClockBits.p_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ClockBits.a_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ClockBundle.build_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ClockCoefficients.A_lip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ClockCoefficients.B_lip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ClockCoefficients.true_taper_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ClockCoefficients.clamp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ClockCoefficients.coeffs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ColocatedCost.is_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ColocatedCost.eligible_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ColocatedCost.selection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ColumnAssembly.serialize' depends on axioms: [propext, Quot.sound]
+'UFL.ColumnAssembly.assembly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ColumnAssembly.physical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ColumnLabels.total_map' depends on axioms: [propext, Quot.sound]
+'UFL.ColumnLabels.knot_map' depends on axioms: [propext, Quot.sound]
+'UFL.ColumnLabels.root_map' depends on axioms: [propext, Quot.sound]
+'UFL.ColumnLabels.all_candidates' depends on axioms: [propext, Quot.sound]
+'UFL.ColumnLabels.accept_map' depends on axioms: [propext, Quot.sound]
+'UFL.ColumnLabels.best_map' depends on axioms: [propext, Quot.sound]
+'UFL.ColumnLabels.natural' depends on axioms: [propext, Quot.sound]
+'UFL.ColumnLabels.fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ColumnLabels.indexed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ColumnLabels.count_independent' depends on axioms: [propext, Quot.sound]
+'UFL.ColumnLabels.fill_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ColumnLabels.column_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ColumnLabels.tagged' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ComparatorMargin.absorb' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CompiledClock.power_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CompiledClock.fact_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CompiledClock.exp_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CompiledClock.moment_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CompiledClock.power_size' depends on axioms: [propext, Quot.sound]
+'UFL.CompiledClock.factor_size' depends on axioms: [propext, Quot.sound]
+'UFL.CompiledClock.exp_size' depends on axioms: [propext, Quot.sound]
+'UFL.CompiledClock.moment_size' depends on axioms: [propext, Quot.sound]
+'UFL.CompiledClock.power_leaves' depends on axioms: [propext, Quot.sound]
+'UFL.CompiledClock.factor_leaves' depends on axioms: [propext, Quot.sound]
+'UFL.CompiledClock.series_leaves' depends on axioms: [propext, Quot.sound]
+'UFL.CompiledClock.program_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CompiledClock.program_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CompiledClock.program_leaves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CompiledClock.execution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CompiledColumn.equal_zero_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CompiledColumn.colocated_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CompiledColumn.program_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CompiledColumn.program_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CompiledColumn.program_leaves' depends on axioms: [propext, Quot.sound]
+'UFL.CompiledColumn.execution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CompiledTaper.total_size' depends on axioms: [propext, Quot.sound]
+'UFL.CompiledTaper.knot_count' depends on axioms: [propext, Quot.sound]
+'UFL.CompiledTaper.knot_size' depends on axioms: [propext, Quot.sound]
+'UFL.CompiledTaper.root_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CompiledTaper.candidate_count' depends on axioms: [propext, Quot.sound]
+'UFL.CompiledTaper.candidate_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CompiledTaper.accepted_size' depends on axioms: [propext, Quot.sound]
+'UFL.CompiledTaper.best_size' depends on axioms: [propext, Quot.sound]
+'UFL.CompiledTaper.search_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CompiledTaper.total_leaves' depends on axioms: [propext, Quot.sound]
+'UFL.CompiledTaper.search_leaves' depends on axioms: [propext, Quot.sound]
+'UFL.CompiledTaper.execution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.weighted_completion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Complexity.coverExp_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Complexity.four_exp' depends on axioms: [propext, Quot.sound]
+'UFL.Complexity.grid_is_dyadic' depends on axioms: [propext]
+'UFL.Complexity.side_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Complexity.horizon_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Complexity.hundred_inverse_le_side' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Complexity.pruning_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Complexity.grid_drift_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Complexity.square_le_tail_den' depends on axioms: [propext, Quot.sound]
+'UFL.Complexity.completion_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Complexity.grid_polynomial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Complexity.step_polynomial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Complexity.rounds_polynomial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Complexity.exact_time' does not depend on any axioms
+'UFL.Complexity.step_budget' depends on axioms: [propext, Quot.sound]
+'UFL.Complexity.precision_guarantee' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Complexity.precision_polynomial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Complexity.taylor_degree_bits' depends on axioms: [propext, Quot.sound]
+'UFL.Complexity.projectedWidth_closed' depends on axioms: [propext]
+'UFL.Complexity.guard_bits' depends on axioms: [propext, Quot.sound]
+'UFL.Complexity.product_fits' depends on axioms: [propext]
+'UFL.Complexity.sum_fits' depends on axioms: [propext, Quot.sound]
+'UFL.Complexity.sumEnvelope_fits' depends on axioms: [propext, Quot.sound]
+'UFL.Complexity.second_moment_fits' depends on axioms: [propext, Quot.sound]
+'UFL.Complexity.discount_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Complexity.terminal_discount_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Complexity.supported_binary_choice' depends on axioms: [propext, Quot.sound]
+'UFL.Complexity.accumulated_error' depends on axioms: [propext, Quot.sound]
+'UFL.ConditioningExample.radius' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ConditioningExample.conditioned_drift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ConditioningExample.unconditional_drift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ConditioningExample.wrong_degree_probability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ControlledStep.pivot_map' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ControlledStep.physical_controller' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Controller.Data.distinct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Controller.Data.retain_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ControllerBinding.cap_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ControllerBinding.set_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ControllerBinding.sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ControllerBinding.row_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ControllerFields.field_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ControllerFields.word_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ControllerFields.correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ControllerPrice.slots_le_layout' depends on axioms: [propext, Quot.sound]
+'UFL.ControllerPrice.batch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Controller.Data.ahead_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Controller.Data.ahead_trans' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Controller.Data.improve_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Controller.Data.fold_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Controller.Data.pivot_ahead' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Controller.Data.probability_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Controller.Data.pivot_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Controller.Data.pivot_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Controller.Data.choose_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ControllerReachable.width_le' depends on axioms: [propext, Quot.sound]
+'UFL.ControllerReachable.price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ControllerReachable.at_round' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ControllerTape.read_many' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Controller.Data.list_linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Controller.Data.eligible_linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Controller.Data.list_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Controller.Data.vertex_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.mix_constant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.mix_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.mix_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.atom_interpolates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.forecast_interpolates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.productMean_forecast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.chosen_le_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.valid_set' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.greedy_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.set_compatible' depends on axioms: [propext, Quot.sound]
+'UFL.DeRand.compatible_trans' depends on axioms: [propext, Quot.sound]
+'UFL.DeRand.greedy_compatible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.bit_of_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.full_vertex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.compatible_weight_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.full_supported' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.covered_set' depends on axioms: [propext, Quot.sound]
+'UFL.DeRand.productMean_mono_vertex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.productMean_add_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.surrogate_error_once' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.forecast_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.linearTerms_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.atom_two_vertex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.innerPairs_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.productTerms_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.clientRow_vertex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.clientRows_vertex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.stage_vertex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.innerPairs_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.productTerms_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.linearTerms_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.clientRow_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.bestSource_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.bestSource_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.sourceSum_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.sourceSum_add_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.sourceSum_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.full_stage_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.full_stage_real' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.fast_stage_real' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.coefficient_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DenseEndpoint.pack_view' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DenseEndpoint.from_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DenseEndpoint.infeasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DenseEndpoint.endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DensePipeline.cost_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DensePipeline.checked_solve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DensePipeline.checked_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DenseSize.nonempty_field' depends on axioms: [propext, Quot.sound]
+'UFL.DenseSize.covers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.mean_bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.edge_graph' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.edge_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.edge_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.clip_taper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.taper_line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.survivor_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.tracked_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.selected_delta' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.frozenDelta_le_charge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.mean_pivot_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.mean_graph_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.single_pivot_drift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.metric_single_pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.tracked_subset_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.post_subset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.mean_isPivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.frozen_post' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.clock_for_state' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.clock_point' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.clock_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.metric_clocked_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.mean_killed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.survival_for' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.original_survival' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.wrong_side_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.approximate_internal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.postAt_subset_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.rational_survival' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.rational_mass_decay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.approximate_frozen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.mean_chargeAt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.mean_internalFlag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.approximate_point' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Drift.graph_rational_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.EndToEnd.endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.EndpointConstant.exists_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.EndpointConstant.unique_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.EndpointConstant.root_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.EndpointConstant.fixed_point' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.EndpointConstant.fixed_point_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.EndpointInterval.bracket' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecEndpoint.from_weak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPacking.pack_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPacking.sites_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPipeline.asPhysical_active' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPipeline.physical_as' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPipeline.grid_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPipeline.runState_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPipeline.stateFrom_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPipeline.seed_view' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPipeline.scan_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPipeline.cost_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPipeline.positive_facilities' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPipeline.scan_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPipeline.solve_bound_of_finish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPipeline.solve_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPrepare.code_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPipeline.actual_finish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPipeline.fractional_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPipeline.stateCost_cast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPipeline.scan_bound_of_weak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPipeline.actual_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPipeline.seed_physical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecSeedScale.cast_tol' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecSeedScale.tolerances' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPipeline.valid_of_finished' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPipeline.weak_of_finished' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecSelect.select_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecSelect.key_injective' depends on axioms: [Quot.sound]
+'UFL.ExecSelect.argmin_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecSelect.prefix_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecTerminal.balls_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecTerminal.assigned' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecTerminal.priced_finish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPipeline.inherit_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ExecPipeline.read_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.FacilityDistanceCost.row_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.FacilityDistanceCost.maximum_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.FacilityDistanceCost.maximum_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.FacilityDistanceCost.pair_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.FacilityDistanceCost.pair_size' depends on axioms: [propext, Quot.sound]
+'UFL.FacilityDistanceCost.pair_leaves' depends on axioms: [propext, Quot.sound]
+'UFL.FacilityDistanceCost.execution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ForecastLaw.cast_survive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ForecastLaw.expected_survive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ForecastLaw.expected_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ForecastLaw.atom_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ForecastLaw.forecast_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ForecastLaw.fast_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.FrontBitEnvelope.raw_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.FrontBitEnvelope.uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.FrontListEntry.dense' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.FrontListGrid.emit_spec' depends on axioms: [propext]
+'UFL.FrontListGrid.rows_spec' depends on axioms: [propext, Quot.sound]
+'UFL.FrontListGrid.active_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.FrontListGrid.length_bound' depends on axioms: [propext, Quot.sound]
+'UFL.FrontListGrid.present_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.FrontListPolynomial.exact_extra' depends on axioms: [propext]
+'UFL.FrontListPolynomial.uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.FrontListPrefix.choose_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.FrontListPrefix.without_spec' depends on axioms: [propext, Quot.sound]
+'UFL.FrontListPrefix.prefix_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.FrontListPrepare.radius_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.FrontListPrepare.asPrepared_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.GreedyExec.maximizers_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.GreedyExec.best_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.GreedyExec.free_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.GreedyExec.step_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.GreedyExec.orbit_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.GreedyExec.run_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.GreedyRat.near_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.GreedyRat.score_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.GreedyRat.comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.GreedyRat.improving' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Grid.retained_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Grid.retained_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Grid.normalized_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Grid.snapped_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Grid.relative_snap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.GridRounding.from_grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.GridTrajectory.from_global_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.InputEnvelope.rational_eval' depends on axioms: [propext]
+'UFL.InputEnvelope.regret_eval' depends on axioms: [propext]
+'UFL.InputEnvelope.price_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.InputEnvelope.round_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.InputEnvelope.uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.JointStep.mean_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.JointStep.supported_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPInterface.assignment_endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPBridge.metric_oracle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPBridge.fractional_endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPBridge.metric_ufl_integrality_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPDecoder.forbidden_certificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPDecoder.decode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPDecoder.of_optimizer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPMatrix.unpack_pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPMatrix.row_dot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPMatrix.vec_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPMatrix.no_ray' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPMatrix.obj_dot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPInterface.weak_of_seed_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPInterface.weak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPInterface.endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPMatrix.dot_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPMatrix.dot_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPMatrix.dot_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPMatrix.dot_demand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPMatrix.matrix_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPMatrix.zero_ray' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPMatrix.allOpen_feasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPMatrix.obj_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPSize.fits_of_bits' depends on axioms: [propext, Quot.sound]
+'UFL.LPSize.bits_of_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPSize.unit_height' depends on axioms: [propext, Quot.sound]
+'UFL.LPSize.coeff_height' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPSize.rhs_height' depends on axioms: [propext, Quot.sound]
+'UFL.LPSize.input_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.LPSize.tape_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Ledger.mean_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Ledger.mean_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Ledger.mean_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Ledger.exists_supported_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Ledger.joint_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Ledger.select_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Ledger.path_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Ledger.terminal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ListBitmap.equal_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ListBitmap.member_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ListBitmap.bitmap_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ListBitmap.injective' depends on axioms: [propext, Quot.sound]
+'UFL.ListBitmap.from_list' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.MaterializedFeed.run_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.MeasuredEndpoint.cost_and_operations' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.MeasuredPolynomial.interpreted' depends on axioms: [propext]
+'UFL.MeasuredPolynomial.endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.MeasuredEndpoint.discharge_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.MeasuredEndpoint.program_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.MetricFeatures.pairDistance_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.MetricFeatures.customer_isometric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.MetricFeatures.connection_table' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.MetricFeatures.customerValue_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.MetricFeatures.rational_connection_table' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Nearest.prefix_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Nearest.prefix_cheaper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.NumericSchedule.numbers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Opening.sum_erased' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Opening.sum_changes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Opening.weighted_martingale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OptimalEndpoint.mem_costs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OptimalEndpoint.nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OptimalEndpoint.optimum_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OptimalEndpoint.attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OptimalEndpoint.endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OptimalEndpoint.decimal_below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterActual.core_constants' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterActual.commonPrepared' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterActual.common' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterActual.height_le_centralSize' depends on axioms: [propext, Quot.sound]
+'UFL.OuterActual.layout_le_centralSize' depends on axioms: [propext, Quot.sound]
+'UFL.OuterActual.prepared_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterActual.correctPrepared' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterActual.correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterAssembly.collection_replay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterAssembly.tape_access' depends on axioms: [propext, Quot.sound]
+'UFL.OuterAssembly.discharge_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterAssembly.finish_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterBitmap.zip_spec' depends on axioms: [propext, Quot.sound]
+'UFL.OuterBitmap.union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterBitmap.intersect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterBitmap.difference' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterBitmap.fold_ticks' depends on axioms: [propext, Quot.sound]
+'UFL.OuterBitmap.any_spec' depends on axioms: [propext, Quot.sound]
+'UFL.OuterBitmap.all_spec' depends on axioms: [propext, Quot.sound]
+'UFL.OuterBitmap.apart_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterBitmap.rowMap_spec' depends on axioms: [propext, Quot.sound]
+'UFL.OuterBitmap.project_spec' depends on axioms: [propext, Quot.sound]
+'UFL.OuterBitmap.survivors_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterBitmapAgreement.agrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterBitmapPipeline.unpack_mask' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterBitmapPipeline.full_sites' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterBitmapPipeline.ball_sites' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterBitmapPipeline.opened_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterBitmapPipeline.correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterBitmapTerminal.pick_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterBitmapTerminal.spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterChoice.ltKey_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterChoice.leastBy_eq' depends on axioms: [propext]
+'UFL.OuterChoice.leastBy_ticks' depends on axioms: [propext]
+'UFL.OuterChoice.choose_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterCost.each_eq' depends on axioms: [propext]
+'UFL.OuterCost.cap_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterCost.polynomial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterEnumerate.clone_spec' depends on axioms: [propext, Quot.sound]
+'UFL.OuterEnumerate.advance_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterEnumerate.emit_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterEnumerate.position_range' depends on axioms: [propext]
+'UFL.OuterEnumerate.mask_indices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterFormulas.le_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterGreedy.free_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterGreedy.winners_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterGreedy.step_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterGreedy.run_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterPolynomial.exact_eval' depends on axioms: [propext]
+'UFL.OuterPolynomial.finish_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterPolynomial.layout_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterPolynomial.raw_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterPolynomial.uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterPrice.height_le' depends on axioms: [propext, Quot.sound]
+'UFL.OuterPrice.layout_le' depends on axioms: [propext, Quot.sound]
+'UFL.OuterPrice.binary_le' depends on axioms: [propext, Quot.sound]
+'UFL.OuterPrice.visits_le' depends on axioms: [propext, Quot.sound]
+'UFL.OuterPrice.store_batch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterScan.loop_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterScan.index_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterScan.one_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterScan.scan_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterSetSlots.allSlots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterSetSlots.someSlot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterSetSlots.integralRow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterSetSlots.ballRow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterSetSlots.count_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterSetSlots.cardinality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterShared.fees_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterShared.readout_spec' depends on axioms: [propext, Quot.sound]
+'UFL.OuterShared.stage_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterTerminal.threshold_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterTerminal.unserved_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterTerminal.pack_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterTerminal.opened_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterUniformTransfer.uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterWord.eval_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterWord.test_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.OuterWord.fetch_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhaseSupplier.ordered_val' depends on axioms: [propext, Quot.sound]
+'UFL.PhaseSupplier.mem_ordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhaseSupplier.ordered_length' depends on axioms: [propext, Quot.sound]
+'UFL.PhaseSupplier.track_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhaseSupplier.prep_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Augment.physical_endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhysicalCollections.slot_comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhysicalCollections.active_list_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhysicalCollections.retained_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhysicalCollections.track_cell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhysicalCollections.track_table_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhysicalColumn.length_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhysicalColumn.per_gate_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhysicalColumn.budget_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhysicalFees.feeChange_physical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhysicalFees.feeChange_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhysicalFees.physical_fee_martingale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhysicalOperands.control_operands' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhysicalOperands.objective_peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhysicalOperands.reachable_peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhysicalStep.erased_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhysicalStep.pivot_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhysicalStep.positive_same' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhysicalStep.pivot_integral' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhysicalStep.weighted_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhysicalStep.backup_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PhysicalStoreBound.at_round' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PipelineMeter.active_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PipelineMeter.augment_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PipelineMeter.stages' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PipelineMeter.one_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PipelineMeter.map_bound' depends on axioms: [propext]
+'UFL.PipelineMeter.scan_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PipelineMeter.budget_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PipelineMeter.packing_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PolynomialEnvelope.bounded' depends on axioms: [propext, Quot.sound]
+'UFL.Precision.exp_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Precision.P_variable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Precision.A_variable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Precision.cast_expRat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Precision.cast_pMoment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Precision.cast_aRat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Precision.clip_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Precision.power_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Precision.clock_approx' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PrepParams.parameters' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PrepParams.absorb' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Prepare.Data.card_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Prepare.slot_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Prepare.exists_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PreparedSlotRows.single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PreparedSlotRows.spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PreparingBitPolynomial.gate_eval' depends on axioms: [propext]
+'UFL.PreparingBitPolynomial.rational_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PreparingBitPolynomial.gate_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PreparingBitPolynomial.phase_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PreparingBitPolynomial.dense_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PreparingMeter.copies_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PreparingMeter.copies_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PreparingMeter.active_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PreparingMeter.radius_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PreparingMeter.radius_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PreparingMeter.fields' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PreparingMeter.stored_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.PreparingMeter.prepare_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ProgramClock.chosen_coefficients' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ProgramGeometry.group_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ProgramGeometry.marginal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ProgramGeometry.tracked_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ProgramGeometry.distance_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ProgramGeometry.surviving' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ProgramGlobal.round' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ProgramPath.finish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ProgramStep.run_ext' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ProgramStep.direct_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ProxyDeviation.fees' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ProxyDeviation.error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RatHeight.zero_b' depends on axioms: [propext, Quot.sound]
+'UFL.RatHeight.one_b' depends on axioms: [propext, Quot.sound]
+'UFL.RatHeight.neg_fits' does not depend on any axioms
+'UFL.RatHeight.inv_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RatHeight.div_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RatHeight.sum_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RatHeight.pow_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RatHeight.nat_fits' depends on axioms: [propext, Quot.sound]
+'UFL.RatHeight.factorial_fits' depends on axioms: [propext, Quot.sound]
+'UFL.RationalGraph.table_values' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalPrimitives.neg_fits' depends on axioms: [propext]
+'UFL.RationalPrimitives.subtraction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalPrimitives.comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalPrimitives.division' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalProblem.induced_triangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalProblem.coords' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalProblem.cost_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalRun.table_apply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalSetupCost.times_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalSetupCost.threshold_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalSetupCost.keep_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalSetupCost.visit_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalSetupCost.row_leaves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalSetupCost.customer_batch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalSetupCost.cap_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalSetupCost.row_data_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalSetupCost.prepared_source' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalSetupCost.prepared_tree_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalSetupCost.prepared_evaluation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalSetupCost.prepared_score_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalSetupCost.scalar_ops' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalSetupCost.scalar_height' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalSetupCost.scalar_execution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalSetupCost.cached_scalar_fields' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalStorage.width' depends on axioms: [propext, Quot.sound]
+'UFL.RationalStorage.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalStorage.faithful' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalWork.Fields.pack_eq' does not depend on any axioms
+'UFL.RationalTreeCost.strict_fits' depends on axioms: [propext, Quot.sound]
+'UFL.RationalTreeCost.primitive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalTreeCost.join_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalTreeCost.node_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalTreeCost.execute_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalTreeCost.visit_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalTreeCost.tree_charge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalTreeCost.objective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalWork.signed_reduce' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalWork.product_small' depends on axioms: [propext]
+'UFL.RationalWork.denominator' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalWork.multiply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalWork.cross_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RationalWork.addition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.EndToEnd.feasible_vector' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.EndToEnd.input_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.EndToEnd.endpoint_of_rounding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RawBinaryProbe.from_operands' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RawBinaryProbe.reachable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RawRecord.fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RawRecord.read_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RawRecord.read_record' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RawRoundCost.inputs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RawRoundCost.measured_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RawRoundCost.operands' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RawValidity.scan_spec' depends on axioms: [propext, Quot.sound]
+'UFL.RawValidity.every_spec' depends on axioms: [propext, Quot.sound]
+'UFL.RawValidity.bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RawValidity.checkAt_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RawValidity.check_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RealizedEnvelope.dense' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RealizedRounding.end_to_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RegretBinaryExpr.sumList_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RegretBinaryExpr.sumList_size' depends on axioms: [propext, Quot.sound]
+'UFL.RegretBinaryExpr.sum_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RegretBinaryExpr.sum_size' depends on axioms: [propext, Quot.sound]
+'UFL.RegretBinaryExpr.sumList_leaves' depends on axioms: [propext, Quot.sound]
+'UFL.RegretBinaryExpr.sum_leaves' depends on axioms: [propext, Quot.sound]
+'UFL.RegretBinaryExpr.scan_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RegretBinaryFinal.fraction_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RegretBinaryFinal.cost_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RegretBinaryFinal.costLeaves' depends on axioms: [propext, Quot.sound]
+'UFL.RegretBinaryMax.larger_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RegretBinaryMax.run_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RegretBinaryNat.add_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RegretBinaryNat.sub_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RegretBinaryNat.room' depends on axioms: [propext, Quot.sound]
+'UFL.RegretBinaryNat.cell_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RegretBinaryNat.advance_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RegretBinaryRun.sumCap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RegretBinaryRun.loop_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RegretBinarySolve.solve_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RegretBinaryStage.flag_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RegretBinaryStage.initial_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RegretBinaryStage.admission_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RegretBinaryStage.row_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RegretBinaryStage.col_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RegretBinaryStage.site_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.counter_height' depends on axioms: [propext, Quot.sound]
+'UFL.Regret.integral_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.solve_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.cost_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.budget_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.weight_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.binary_comparator' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.extract_feasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.candidate_feasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.raw_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.single_energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.repair_fee' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.compare_candidate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.coordinate_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.telescope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.coordinate_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.schedule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.matrixStore_get' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.fraction_ext' depends on axioms: [Quot.sound]
+'UFL.Regret.hit_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.baseTable_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.maxPass_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.extractMeter_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.tally_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.evalMeter_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.horizon_polynomial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.input_budget_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.score_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.extract_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.cost_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.integral_feasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.integral_fraction_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.int_move_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.individual_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.pair_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.budget_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.baseline_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.comparator_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.solve_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.fromRaw_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.price_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.least_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.one_round' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.raw_update' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RegretPorts.prependWord_spec' depends on axioms: [propext]
+'UFL.RegretPorts.writeList_spec' depends on axioms: [propext, Quot.sound]
+'UFL.Regret.cache_apply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.arcs_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.bit_le' depends on axioms: [propext, Quot.sound]
+'UFL.Regret.dest_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.y_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.loop_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.run_eq_runTR' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.count_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.repaired_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.expensive_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.scan_spec' depends on axioms: [propext, Quot.sound]
+'UFL.Regret.minScan_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.rowScan_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.firstScan_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.prepareMeter_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.siteMeter_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.counts_ext' depends on axioms: [Quot.sound]
+'UFL.Regret.meterUpdate_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.meterStep_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.meterLoop_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.measuredSolve_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.arraySolve_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Regret.solve_eq_arraySolve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.mixed_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.fast_row_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.fast_stage_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.greedyBy_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.fast_input_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.best_input_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.resolve_fast_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.DeRand.greedy_score_calls' depends on axioms: [propext, Quot.sound]
+'UFL.RunAccuracy.retain_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunAccuracy.full_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunBitBudget.scheduled_height' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunBitBudget.score_compare' depends on axioms: [propext]
+'UFL.RunPath.active_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunPath.physical_drift_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunBudget.allowance_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunBudget.step_arithmetic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunBudget.merge_split_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunBudget.execute_state' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunBudget.original_state' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunBudget.execution_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunBudget.scheduled_work' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunBudget.pair_table_cells' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunBudget.charged_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCache.table_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCache.sorted_index_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCache.pair_table_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCache.enum_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCache.cached_q_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCache.cached_data_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCache.advance_with_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCache.view_freeze' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCache.frozen_go_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCache.frozen_loop_eq_tr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCache.frozen_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCache.run_cached_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCost.step_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCounts.contest_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCounts.scan_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCounts.bit_scan_spec' depends on axioms: [propext, Quot.sound]
+'UFL.RunCounts.choice_calls' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCounts.sites_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCounts.score_measure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCounts.active_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCounts.tracked_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCounts.active_score_calls' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCounts.run_score_calls' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCounts.overlay_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunCounts.table_cells' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunHeights.pair_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunHeights.advance_caps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunHeights.run_caps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunHeights.start_run_caps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunHeights.marginal_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunHeights.graph_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunHeights.data_bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunHeights.score_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunHeights.remaining_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunHeights.prefix_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunPath.global_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunState.advance_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.RunState.inv_start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Scalar.root_bracket' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Scalar.connection_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Scalar.rational_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Scalar.exp_neg_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Scalar.exp_neg_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Scalar.endpoints' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScalarProgram.gate_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScalarProgram.bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScalarProgram.execute_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScalarProgram.simulation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScaleGrid.candidate_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScaleGrid.covers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScaleGrid.select_best' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScaleGrid.scan_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScheduleExample.fast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScheduleExample.one_site' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScheduleIndex.binaryCover_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScheduleIndex.cover_minimal' depends on axioms: [propext, Quot.sound]
+'UFL.ScheduleIndex.coverExp_binary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScheduleReal.bern_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScheduleReal.one_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScheduleReal.tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScheduleReal.error_budget_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScheduleReal.error_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreBits.fits_mono' does not depend on any axioms
+'UFL.ScoreBits.fits_zero' depends on axioms: [propext, Quot.sound]
+'UFL.ScoreBits.fits_one' depends on axioms: [propext, Quot.sound]
+'UFL.ScoreBits.mul_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreBits.add_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreBits.sub_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreBits.linear_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreBits.diagonal_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreBits.row_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreBits.rows_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreBits.stage_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreBits.set_fits' depends on axioms: [propext, Quot.sound]
+'UFL.ScoreBits.from_fraction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreBits.taper_survival_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreOperands.all_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreOperands.all_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreOperands.all_nodes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreOperands.lin_tree_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreOperands.diag_tree_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreOperands.row_tree_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreOperands.rows_tree_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreOperands.stage_tree_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreOperands.lin_leaves' depends on axioms: [propext, Quot.sound]
+'UFL.ScoreOperands.diag_leaves' depends on axioms: [propext, Quot.sound]
+'UFL.ScoreOperands.row_leaves' depends on axioms: [propext, Quot.sound]
+'UFL.ScoreOperands.stage_operands' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreTape.refilled' depends on axioms: [propext, Quot.sound]
+'UFL.ScoreTape.lookup_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreTape.linear_eq' depends on axioms: [propext, Quot.sound]
+'UFL.ScoreTape.diagonal_eq' depends on axioms: [propext, Quot.sound]
+'UFL.ScoreTape.batch_eq' depends on axioms: [propext, Quot.sound]
+'UFL.ScoreTape.source_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreTape.finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreWork.pivot_step_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreWork.pivots_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.ScoreWork.trial_spec' depends on axioms: [propext, Quot.sound]
+'UFL.ScoreWork.choice_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SetGreedy.free_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SetGreedy.free_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SetGreedy.free_nearer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SetGreedy.free_seed_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SetGreedy.best_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SetGreedy.all_caps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SetGreedy.stop_at_m' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SetGreedy.endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SetGreedy.endpoint_from_seed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SignedBinary.natural_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SignedBinary.difference_int' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SignedBinary.signed_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SignedBinary.signed_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SlotBitmap.serial_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SlotBitmap.identifiers_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SlotBitmap.split_spec' depends on axioms: [propext, Quot.sound]
+'UFL.SlotBitmap.shape' depends on axioms: [propext, Quot.sound]
+'UFL.SlotBitmap.flattened' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SlotBitmap.convert_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SlotKernels.probe_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SlotKernels.unique_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SlotKernels.sorted_insert_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SlotKernels.sort_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SlotKernels.represented_sort' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SlotKernels.image_rep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SlotKernels.union_rep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SlotKernels.fetch_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.StageBudget.survival_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.StageBudget.concrete_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.StageBudget.retention_operand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.StageBudget.retained_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.StageBudget.conditional_vector_fits' depends on axioms: [propext, Quot.sound]
+'UFL.StageBudget.all_column_trials' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.StepCounts.lin_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.StepCounts.diag_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.StepCounts.row_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.StepCounts.rows_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.StepCounts.stage_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.StepCounts.best_score_calls' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.StepCounts.score_ops_uniform' depends on axioms: [propext, Quot.sound]
+'UFL.StepCounts.column_visits_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.StreamSolver.from_table' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.StreamSolver.endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SupportedCopy.bern_supported' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SupportedCopy.extend_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SupportedCopy.support_rules' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SupportedCopy.survivors_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.SupportedCopy.feeChange_slots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TableDecode.row_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TableDecode.multiple_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TableDecode.header' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TableDecode.original' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TableStream.parse_record' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TableStream.chunk_length' depends on axioms: [propext, Quot.sound]
+'UFL.TableStream.dim_correct' depends on axioms: [propext, Quot.sound]
+'UFL.TableStream.row_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TableStream.lengths' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TableStream.comparable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TableStream.read_chunk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TapePivots.pair_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TapePivots.search_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.CachedReadTrace.encoded_length' depends on axioms: [propext]
+'UFL.CachedReadTrace.address_spec' depends on axioms: [propext, Quot.sound]
+'UFL.CachedReadTrace.reads' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TapedBits.dup_cost' depends on axioms: [propext, Quot.sound]
+'UFL.TapedBits.step_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TapedBits.run' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TapedChooser.choice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TapedChooser.ticks_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperBits.selected_valid' depends on axioms: [propext]
+'UFL.TaperBits.solve_sound' depends on axioms: [propext, Quot.sound]
+'UFL.TaperBits.classify_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperBits.line_cap' depends on axioms: [propext, Quot.sound]
+'UFL.TaperBits.knot_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperBits.proposal_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperBits.clip_operands' depends on axioms: [propext]
+'UFL.TaperBits.sum_bound' depends on axioms: [propext, Quot.sound]
+'UFL.TaperBits.column_operands' depends on axioms: [propext, Quot.sound]
+'UFL.TaperBits.comparison_cap' depends on axioms: [propext]
+'UFL.TaperBits.selection_size' depends on axioms: [propext, Quot.sound]
+'UFL.TaperHeight.upper_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperHeight.break_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperHeight.midpoint_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperHeight.partition_products' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperHeight.coef_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperHeight.slope_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperHeight.candidate_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperHeight.inverse_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperHeight.colocated_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperHeight.marginal_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperHeight.root_test_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperHeight.complete_root_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperHeight.output_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperHeight.comparison_products' depends on axioms: [propext]
+'UFL.TaperProgram.total_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperProgram.total_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperProgram.coeff_values' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperProgram.knot_values' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperProgram.root_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperProgram.candidate_values' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperProgram.marginal_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperProgram.mass_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperProgram.accepted_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperProgram.best_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperProgram.search_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperScan.knots_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperScan.trials_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperScan.run_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperScan.visits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperScan.full_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperScan.column_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperScan.certified_column' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperScan.coeff_eval_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperScan.measured_pair_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperScan.measured_filter_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TaperScan.counted_scan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Terminal.union_fibers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Terminal.disjoint_fibers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Terminal.weights_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Terminal.full_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Terminal.cover_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.Terminal.complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TerminalMeter.ball_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TerminalMeter.ball_ticks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TerminalMeter.table_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TerminalMeter.table_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TerminalMeter.opened_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.TerminalSeedCertificate.weak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.UniformBudget.eval_polyComplexityScale' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyComplexitySideBound' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyComplexityHorizonBound' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyComplexityStepBound' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyComplexityRoundBound' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyPrepParamsInverse' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyNumericScheduleDegree' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyTaperHeightBreakBits' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyTaperHeightCandidateBits' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyTaperHeightMarginalBits' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyClockBitsTermBits' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyClockBitsSeriesBits' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyClockBitsCoeffBits' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyScoreBitsRowBits' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyRunHeightsClkBits' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyRunHeightsInitialBits' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyRunHeightsFieldBits' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyRunHeightsScoreBits' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyRunBitBudgetGridUpper' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyRunBitBudgetTotalSlots' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyRunBitBudgetRawBits' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyRunBitBudgetMaximumHeight' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyStepCountsScoreCost' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyTaperScanScanCost' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyRunBudgetSortAllowance' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyRunBudgetTableAllowance' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyRunBudgetScoreAllowance' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyRunBudgetSetupAllowance' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyRunBudgetRoundBoundOps' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyRunBudgetGridCap' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyRunBudgetScheduleWork' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyRunBudgetStartupAllowance' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyRegretScale' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyRegretCharge' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyRegretPrecision' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyRegretCap' depends on axioms: [propext]
+'UFL.UniformBudget.eval_polyRegretHorizon' depends on axioms: [propext]
+'UFL.UniformBudget.uniform' depends on axioms: [propext, Quot.sound]
+'UFL.WordStore.double_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.WordStore.decode_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.WordStore.decode_cells' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.WordStore.prepare_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.WordStore.binary_execution_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.WordEnvelope.lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.WordEnvelope.for_table' depends on axioms: [propext, Classical.choice, Quot.sound]
+'UFL.WordStore.cut_prepend' does not depend on any axioms
+'UFL.WordStore.emit_spec' depends on axioms: [propext, Quot.sound]
+'UFL.WordStore.copy_spec' depends on axioms: [propext]
+'UFL.WordStore.prepend_length' depends on axioms: [propext, Quot.sound]
+'UFL.WordStore.access_at' depends on axioms: [propext, Quot.sound]
+'UFL.WordStore.wire_bound' depends on axioms: [propext, Quot.sound]
+'UFL.WordStore.wire_append_length' depends on axioms: [propext, Quot.sound]
+'UFL.WordStore.access_bound' depends on axioms: [propext, Quot.sound]
+'UFL.WordStore.execution_bound' depends on axioms: [propext, Quot.sound]
+'UFL.WordStore.cursor_eq' does not depend on any axioms
+'UFL.WordStore.legal_exists' depends on axioms: [propext, Quot.sound]
+'UFL.BoundaryMeter.Work.comp' does not depend on any axioms
+'UFL.BoundaryMeter.Work.retarget' does not depend on any axioms
+'UFL.BoundaryMeter.observe_spec' does not depend on any axioms

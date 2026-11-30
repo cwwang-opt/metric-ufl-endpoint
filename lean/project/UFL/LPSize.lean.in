@@ -1,0 +1,89 @@
+import UFL.LPDecoder
+import UFL.RatHeight
+
+namespace UFL.LPSize
+open Finset UFL.LPMatrix UFL.ScoreBits UFL.RatHeight {{dependency_root}}.Optimization.LinearProgramming
+variable {m n : ℕ}
+
+theorem fits_of_bits (q : ℚ) : Fits q (RAM.ratBits q) := by
+  unfold Fits RAM.ratBits
+  constructor
+  · exact (Nat.le_of_lt Nat.lt_log2_self).trans
+      (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega))
+  · exact (Nat.le_of_lt Nat.lt_log2_self).trans
+      (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega))
+
+theorem bits_of_fits {q : ℚ} {b : ℕ} (hh : Fits q b) : RAM.ratBits q ≤ 3+2*b := by
+  have h (a : ℕ) (ha : a ≤ 2^b) : a.log2 ≤ b := by
+    by_cases h0 : a=0
+    · simp [h0]
+    · exact (Nat.pow_le_pow_iff_right (by decide : 1<2)).mp ((Nat.log2_self_le h0).trans ha)
+  unfold RAM.ratBits
+  have hn := h _ hh.1
+  have hd := h _ hh.2
+  omega
+
+theorem unit_height {K : Type*} [DecidableEq K] (a i : K) : Fits (unitVec a i) 0 := by
+  unfold unitVec
+  split <;> first | exact fits_one | exact fits_zero
+
+theorem coeff_height (r : Row m n) (i : Var m n) : Fits (coeff r i) (m+2) := by
+  have hh (j : Fin n) : Fits (demand j i) m := by
+    have he := sum_fits univ (fun k : Fin m => unitVec (Sum.inr (j,k) : Var m n) i) 0
+      (fun _ _ => unit_height _ _)
+    simpa [demand] using he
+  rcases r with r | r | r | ⟨j,b⟩
+  · exact fits_mono (neg_fits (unit_height _ _)) (by omega)
+  · exact fits_mono (unit_height _ _) (by omega)
+  · change Fits (_-_) _
+    rw [sub_eq_add_neg]
+    exact fits_mono (add_fits (unit_height _ _) (neg_fits (unit_height _ _))) (by omega)
+  · cases b
+    · exact fits_mono (hh j) (by omega)
+    · exact fits_mono (neg_fits (hh j)) (by omega)
+
+theorem rhs_height (r : Row m n) : Fits (rhs r) 0 := by
+  rcases r with r | r | r | ⟨j,b⟩
+  · exact fits_zero
+  · exact fits_one
+  · exact fits_zero
+  · cases b
+    · exact fits_one
+    · exact neg_fits fits_one
+
+theorem input_count (fee : Fin m → ℚ) (d : Fin n → Fin m → ℚ) :
+    (lpInput (matrix m n) (bound m n) ++ List.ofFn (objective fee d)).length =
+        nr m n * nv m n + nr m n + nv m n := by
+  simp [lpInput,List.length_flatten,Function.comp_def,List.sum_ofFn,nsmul_eq_mul,Nat.add_assoc]
+
+theorem tape_bound (fee : Fin m → ℚ) (d : Fin n → Fin m → ℚ) (B : ℕ)
+    (hf : ∀ i, Fits (fee i) B) (hd : ∀ j i, Fits (d j i) B) :
+    RAM.totalBits (lpInput (matrix m n) (bound m n) ++ List.ofFn (objective fee d)) ≤
+      (nr m n*nv m n+nr m n+nv m n)*(3+2*(m+2+B)) := by
+  let tape := lpInput (matrix m n) (bound m n) ++ List.ofFn (objective fee d)
+  have item (a : ℚ) (ha : a∈tape) : Fits a (m+2+B) := by
+    rcases List.mem_append.mp ha with ha|ha
+    · rcases List.mem_append.mp ha with h|h
+      · obtain ⟨row,hrow,hin⟩ := List.mem_flatten.mp h
+        obtain ⟨r,rfl⟩ := List.mem_ofFn.mp hrow
+        obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hin
+        exact fits_mono (coeff_height _ _) (by omega)
+      · obtain ⟨r,rfl⟩ := List.mem_ofFn.mp h
+        exact fits_mono (rhs_height _) (by omega)
+    · obtain ⟨k,rfl⟩ := List.mem_ofFn.mp ha
+      change Fits (obj fee d ((varIndex m n).symm k)) _
+      cases (varIndex m n).symm k with
+      | inl i => exact fits_mono (neg_fits (hf i)) (by omega)
+      | inr ji => exact fits_mono (neg_fits (hd ji.1 ji.2)) (by omega)
+  have boundList (xs : List ℚ) (hs : ∀ a∈xs, Fits a (m+2+B)) :
+      (xs.map RAM.ratBits).sum ≤ xs.length*(3+2*(m+2+B)) := by
+    induction xs with
+    | nil => simp
+    | cons a xs ih =>
+      simp only [List.map_cons,List.sum_cons,List.length_cons,Nat.add_mul,Nat.one_mul]
+      have h1 := bits_of_fits (hs a (by simp))
+      have h2 := ih (fun i hi => hs i (by simp [hi]))
+      omega
+  simpa only [tape,input_count,RAM.totalBits] using boundList tape item
+
+end UFL.LPSize

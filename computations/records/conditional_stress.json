@@ -1,0 +1,20 @@
+{
+  "status": "complete",
+  "start_seed": 6135000,
+  "elapsed_seconds": 745.533,
+  "counts": {
+    "cases": 100000,
+    "conditionally_fixed_bits": 68203,
+    "idle_selected": 123420,
+    "metric_graph": 20001,
+    "metric_l1": 20126,
+    "metric_line": 20050,
+    "metric_star": 20027,
+    "metric_uniform": 19796,
+    "outcomes": 1739829,
+    "pivot_selected": 127045,
+    "source_or_idle_choices": 1187880,
+    "states": 250465,
+    "strict_comparison_ties": 594759
+  }
+}

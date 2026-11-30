@@ -1,0 +1,5 @@
+* text=auto
+# Preserve the bytes recorded in the two Zenodo manifests on every platform.
+/lean/** -text
+/computations/** -text
+*.pdf binary

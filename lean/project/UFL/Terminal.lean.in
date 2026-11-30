@@ -1,0 +1,92 @@
+import UFL.RunTypes
+import UFL.Ledger
+import UFL.Completion
+
+namespace UFL.Terminal
+open Finset {{dependency_root}}.MetricKMedian {{dependency_root}}.MetricKMedian.CopyState {{dependency_root}}.MetricKMedian.PhysicalPotential
+open {{dependency_root}}.MetricKMedian.Analytic UFL.RunState UFL.RunCost
+
+noncomputable section
+variable {F J X : Type*} [Fintype F] [DecidableEq F] [Fintype J] [DecidableEq J]
+  [PseudoMetricSpace X] {Δ : ℕ}
+
+def fiber (A : Finset (F × Fin Δ)) (f : F) := A.filter (fun i => i.1=f)
+def weight (A : Finset (F × Fin Δ)) (g : ℝ) (f : F) := mass g (fiber A f)
+
+theorem union_fibers (A : Finset (F × Fin Δ)) : univ.biUnion (fiber A)=A := by
+  ext a; simp [fiber]
+
+theorem disjoint_fibers (A : Finset (F × Fin Δ)) (B : Finset F) :
+    (↑B : Set F).PairwiseDisjoint (fiber A) := by
+  intro f _ k _ h
+  apply disjoint_left.mpr
+  intro a ha ha'
+  exact h ((mem_filter.mp ha).2.symm.trans (mem_filter.mp ha').2)
+
+theorem weights_sum (A : Finset (F × Fin Δ)) (w : F → ℝ) (g : ℝ) :
+    (∑ f, w f * weight A g f) = ∑ i ∈ A, g*w i.1 := by
+  conv_rhs => rw [← union_fibers A,sum_biUnion (disjoint_fibers A univ)]
+  apply sum_congr rfl
+  intro f _
+  calc
+    _ = ∑ _ ∈ fiber A f, g*w f := by simp [weight,mass,nsmul_eq_mul]; ring
+    _ = _ := sum_congr rfl fun i hi => by rw [(mem_filter.mp hi).2]
+
+theorem full_weight (A : Finset (F × Fin Δ)) (g : ℝ) (hg : g*(Δ:ℝ)=1) :
+    ∀ f ∈ integral Δ A, weight A g f=1 := by
+  intro f hf
+  have eq : fiber A f = slots Δ f := by
+    ext i
+    simp only [fiber,mem_filter,mem_slots]
+    exact ⟨And.right,fun hi => ⟨(mem_integral Δ A f).mp hf ((mem_slots Δ f i).mpr hi),hi⟩⟩
+  simpa [weight,eq,mass] using hg
+
+theorem cover_mass (A S : Finset (F × Fin Δ)) (g : ℝ) (hg : 0 ≤ g) (hS : S ⊆ A)
+    (hu : mass g S=1) : 1 ≤ ∑ f ∈ S.image Prod.fst, weight A g f := by
+  let U := S.image Prod.fst
+  have h : S ⊆ U.biUnion (fiber A) := fun i hi =>
+    mem_biUnion.mpr ⟨i.1, mem_image_of_mem _ hi,mem_filter.mpr ⟨hS hi,rfl⟩⟩
+  have hh := mass_mono hg h
+  rw [hu] at hh
+  simpa [weight,mass,card_biUnion (disjoint_fibers A U),Nat.cast_sum,mul_sum,U] using hh
+
+theorem complete (t : State F J Δ) (w : F → ℝ) (loc : F → X) (cli : J → X) (R : J → ℝ)
+    (S : J → Finset (Copy (F:=F) Δ)) (g x : ℝ) (hg : 0 ≤ g) (hx : 0 ≤ x)
+    (hunit : g*(Δ:ℝ)=1) (hw : ∀ f, 0 ≤ w f) (hR : ∀ j, 0 ≤ R j)
+    (hcard : ∀ j, mass g (S j)=1) (hnear : ∀ j i, i ∈ S j → dist (cli j) (loc i.1) ≤ R j)
+    (inv : Inv loc cli R S g t) :
+    ∃ O : Finset F, ∃ pick : J → F, (∀ j, pick j ∈ O) ∧
+      (∑ f ∈ O, w f) + ∑ j, dist (cli j) (loc (pick j)) ≤
+        energy t w loc cli x g (fun j => 5*R j) := by
+  let B := fun j => (S j).image Prod.fst
+  have hd (j) (f) (hf : f ∈ B j) : dist (cli j) (loc f) ≤ R j := by
+    obtain ⟨i,hi,rfl⟩ := mem_image.mp hf
+    exact hnear j i hi
+  obtain ⟨O,hQ,hpay,hserve⟩ := UFL.weighted_completion loc cli w (weight t.active g) R
+    (integral Δ t.active) B hw (fun i => mass_nonneg hg _) (full_weight t.active g hunit) hR hd
+    (fun j h => cover_mass _ _ g hg (inv.backup j h) (hcard j))
+  have hc (j) : ∃ f ∈ O, dist (cli j) (loc f) ≤ t.cap j := by
+    by_cases h : t.cap j < 5*R j
+    · obtain ⟨f,hf,hd'⟩ := inv.witness j h
+      exact ⟨f,hQ hf,hd'⟩
+    · obtain ⟨f,hf,hd'⟩ := hserve j
+      exact ⟨f,hf,hd'.trans (le_of_not_gt h)⟩
+  choose f hfo hcost using hc
+  refine ⟨O,f,hfo,add_le_add (hpay.trans_eq (weights_sum t.active w g)) (sum_le_sum ?_)⟩
+  intro j _
+  apply (hcost j).trans
+  apply UFL.Ledger.terminal (t.cap j) (mass g (t.tracked j))
+    (potential x g (fun i => dist (cli j) (loc i.1)) (t.tracked j) (t.cap j)) (R j)
+    (1 + m x + {{dependency_root}}.MetricKMedian.Analytic.B x * mass g (t.tracked j))
+    (cost g (fun i => dist (cli j) (loc i.1)) (t.tracked j))
+  · have hB : 0 ≤ {{dependency_root}}.MetricKMedian.Analytic.B x := by exact mul_nonneg (by norm_num) (P_nonneg x)
+    have hm := m_nonneg x
+    have hy := mass_nonneg hg (t.tracked j)
+    exact add_nonneg (add_nonneg zero_le_one hm) (mul_nonneg hB hy)
+  · exact cost_nonneg hg (fun _ _ => dist_nonneg)
+  · exact mass_nonneg hg _
+  · exact inv.cap_le j
+  · rfl
+
+end
+end UFL.Terminal

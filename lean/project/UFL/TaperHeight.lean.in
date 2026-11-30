@@ -1,0 +1,142 @@
+import UFL.RatHeight
+import {{dependency_root}}.Combinatorics.KMedian.Rounding.RationalTaperData
+
+/-! Bit-complexity certificate for the actual upstream, complete rational taper
+    construction, including all pairs of breakpoints, comparison tests, and the
+    zero-radius branch. No loop uses the numeric value of an input coefficient. -/
+
+namespace UFL.TaperHeight
+
+open UFL.ScoreBits UFL.RatHeight {{dependency_root}}.MetricKMedian.Taper Finset
+
+variable {I : Type*} [Fintype I]
+
+def breakBits (N b : ℕ) := N*(b+1)+2*b+2
+def midBits (N b : ℕ) := 2*breakBits N b + 2
+def candidateBits (N b : ℕ) := breakBits N b + N*(b+1) + N*(2*b+1) + b+1
+def marginalBits (N b : ℕ) := candidateBits N b + 2*b+1
+def massBits (N b : ℕ) := N*(marginalBits N b+b+1)
+
+theorem upper_fits (d : I → ℚ) (b : ℕ) (hd : ∀ i, Fits (d i) b) :
+    Fits (upper d) (Fintype.card I*(b+1)+1) := by
+  have hs := sum_fits univ (fun i ↦ (d i)⁻¹) b (fun i _ ↦ inv_fits (hd i))
+  simpa [upper] using add_fits fits_one hs
+
+theorem break_fits (P : ℚ) (d : I → ℚ) (b : ℕ) (hP : Fits P b) (hd : ∀ i, Fits (d i) b) :
+    ∀ q ∈ breakpoints P d, Fits q (breakBits (Fintype.card I) b) := by
+  classical
+  intro q hq
+  simp only [breakpoints,mem_insert,mem_union,mem_image,mem_univ,true_and] at hq
+  rcases hq with h | h | ⟨i,h⟩ | ⟨i,h⟩
+  · subst q; exact zero_b _
+  · subst q; apply fits_mono (upper_fits d b hd); unfold breakBits; omega
+  · subst q; apply fits_mono (div_fits (sub_fits fits_one hP) (hd i)); unfold breakBits; omega
+  · subst q; apply fits_mono (div_fits fits_one (hd i)); unfold breakBits; omega
+
+theorem midpoint_fits {a c : ℚ} {N b : ℕ} (ha : Fits a (breakBits N b))
+    (hc : Fits c (breakBits N b)) : Fits ((a+c)/2) (midBits N b) := by
+  have ht : Fits (2 : ℚ) 1 := by unfold Fits; decide
+  apply fits_mono (div_fits (add_fits ha hc) ht)
+  unfold midBits; omega
+
+theorem partition_products (P : ℚ) (d : I → ℚ) (b : ℕ) (hP : Fits P b)
+    (hd : ∀ i, Fits (d i) b) (l r : ℚ) (hl : l ∈ breakpoints P d) (hr : r ∈ breakpoints P d)
+    (i : I) : Fits (((l+r)/2)*d i) (midBits (Fintype.card I) b+b) ∧ Fits (1-P) (b+1) := by
+  exact ⟨mul_fits (midpoint_fits (break_fits _ _ _ hP hd l hl) (break_fits _ _ _ hP hd r hr)) (hd i),
+    by simpa using sub_fits fits_one hP⟩
+
+theorem coef_fits (P d t : ℚ) (b : ℕ) (hP : Fits P b) (hd : Fits d b) :
+    Fits (aCoef P d t) b ∧ Fits (bCoef P d t) (2*b) := by
+  unfold aCoef bCoef
+  by_cases h : t*d ≤ 1-P
+  · simp only [h,ite_true]; exact ⟨one_b _,zero_b _⟩
+  · by_cases he : 1 ≤ t*d
+    · simp only [h,he,ite_false,ite_true]; exact ⟨zero_b _,zero_b _⟩
+    · simp only [h,he,ite_false]; exact ⟨by simpa using div_fits fits_one hP,
+        by simpa [two_mul] using div_fits hd hP⟩
+
+theorem slope_fits (g P : ℚ) (d : I → ℚ) (b : ℕ) (hg : Fits g b) (hP : Fits P b)
+    (hd : ∀ i, Fits (d i) b) (t : ℚ) :
+    Fits ((A P d t-1/g)/B P d t) (candidateBits (Fintype.card I) b) := by
+  have hA := sum_fits univ (fun i ↦ aCoef P (d i) t) b (fun i _ ↦ (coef_fits P (d i) t b hP (hd i)).1)
+  have hB := sum_fits univ (fun i ↦ bCoef P (d i) t) (2*b) (fun i _ ↦ (coef_fits P (d i) t b hP (hd i)).2)
+  apply fits_mono (div_fits (sub_fits hA (div_fits fits_one hg)) hB)
+  simp only [card_univ,candidateBits]; omega
+
+theorem candidate_fits (g P : ℚ) (d : I → ℚ) (b : ℕ) (hg : Fits g b) (hP : Fits P b)
+    (hd : ∀ i, Fits (d i) b) : ∀ q ∈ candidates g P d, Fits q (candidateBits (Fintype.card I) b) := by
+  classical
+  intro q hq
+  rcases Finset.mem_union.mp hq with hk | he
+  · apply fits_mono (break_fits P d b hP hd q hk); unfold candidateBits; omega
+  · obtain ⟨p,_,rfl⟩ := Finset.mem_image.mp he
+    exact slope_fits g P d b hg hP hd _
+
+theorem inverse_fits (g P : ℚ) (d : I → ℚ) (b : ℕ) (hg : Fits g b) (hP : Fits P b)
+    (hd : ∀ i, Fits (d i) b) : Fits (inverseRadius g P d) (candidateBits (Fintype.card I) b) := by
+  classical
+  unfold inverseRadius
+  split
+  · next h => exact candidate_fits g P d b hg hP hd _ (Finset.mem_filter.mp (Finset.max'_mem _ h)).1
+  · exact zero_b _
+
+theorem colocated_fits (g : ℚ) (d : I → ℚ) (b : ℕ) (hg : Fits g b) :
+    Fits (rationalColocatedMass g d) (Fintype.card I*(b+1)) := by
+  have h (i : I) : Fits (if d i=0 then g else 0) b := by split <;> first | exact hg | exact zero_b _
+  simpa [rationalColocatedMass] using sum_fits univ _ b (fun i _ ↦ h i)
+
+theorem marginal_fits (P d t : ℚ) (b e : ℕ) (hP : Fits P b) (hd : Fits d b) (ht : Fits t e) :
+    Fits (rationalMarginal P d t) (e+2*b+1) := by
+  unfold rationalMarginal
+  by_cases hn : 1-t*d ≤ 0
+  · rw [max_eq_right hn,zero_div,min_eq_right (by decide : (0:ℚ) ≤ 1)]; exact zero_b _
+  · rw [max_eq_left (le_of_not_ge hn)]
+    by_cases hs : 1 ≤ (1-t*d)/P
+    · rw [min_eq_left hs]; exact one_b _
+    · rw [min_eq_right (le_of_not_ge hs)]
+      apply fits_mono (div_fits (sub_fits fits_one (mul_fits ht hd)) hP); omega
+
+theorem root_test_fits (g P : ℚ) (d : I → ℚ) (b : ℕ) (hg : Fits g b) (hP : Fits P b)
+    (hd : ∀ i, Fits (d i) b) (t : ℚ) (ht : t ∈ candidates g P d) :
+    Fits (rationalMass g P d t) (massBits (Fintype.card I) b) := by
+  have htc := candidate_fits g P d b hg hP hd t ht
+  have hh := sum_fits univ (fun i ↦ g*rationalMarginal P (d i) t)
+    (b+marginalBits (Fintype.card I) b) (fun i _ ↦ mul_fits hg (marginal_fits P (d i) t b _ hP (hd i) htc))
+  simpa [rationalMass,massBits,Nat.add_comm b (marginalBits _ _)] using hh
+
+/-- Complete, minimal-radius upstream implementation and its size certificate
+    share exactly the same term. -/
+theorem complete_root_bits (g P : ℚ) (d : I → ℚ) (b : ℕ)
+    (hg : Fits g b) (hP : Fits P b) (hd : ∀ i, Fits (d i) b)
+    (hg0 : 0 < (g:ℝ)) (hp0 : 0 < (P:ℝ)) (hp1 : (P:ℝ) ≤ 1/2)
+    (hd0 : ∀ i, 0 ≤ d i) (htotal : 1 ≤ ∑ _i : I, (g:ℝ))
+    (hcol : colocatedMass g (fun i => (d i:ℝ)) < 1) :
+    let r := inverseRadius g P d
+    0 < r ∧ rationalMass g P d r = 1 ∧
+      (∀ u : ℝ, 1 ≤ mass g P (fun i ↦ (d i:ℝ)) u → u ≤ (r:ℝ)) ∧
+      Fits r (candidateBits (Fintype.card I) b) := by
+  obtain ⟨h₁,h₂,h₃⟩ := inverseRadius_spec g P d hg0 hp0 hp1 hd0 htotal hcol
+  exact ⟨h₁,h₂,h₃,inverse_fits g P d b hg hP hd⟩
+
+theorem output_fits [LinearOrder I] (g P : ℚ) (d : I → ℚ) (own : Finset I) (Δ b : ℕ)
+    (hg : Fits g b) (hP : Fits P b) (hd : ∀ i, Fits (d i) b) :
+    Fits (rationalRadius g P d) (candidateBits (Fintype.card I) b) ∧
+    ∀ i, Fits (sourceMarginals g P d own Δ i) (marginalBits (Fintype.card I) b) := by
+  have hi := inverse_fits g P d b hg hP hd
+  constructor
+  · unfold rationalRadius
+    split
+    · exact zero_b _
+    · simpa using div_fits fits_one hi
+  · intro i
+    unfold sourceMarginals
+    split
+    · unfold zeroMarginal; split <;> first | exact one_b _ | exact zero_b _
+    · exact marginal_fits P (d i) _ b _ hP (hd i) hi
+
+theorem comparison_products {x y : ℚ} {b c : ℕ} (hx : Fits x b) (hy : Fits y c) :
+    x.num.natAbs*y.den ≤ 2^(b+c) ∧ y.num.natAbs*x.den ≤ 2^(b+c) := by
+  rw [Nat.pow_add]
+  exact ⟨Nat.mul_le_mul hx.1 hy.2,by simpa [Nat.mul_comm] using Nat.mul_le_mul hy.1 hx.2⟩
+
+end UFL.TaperHeight

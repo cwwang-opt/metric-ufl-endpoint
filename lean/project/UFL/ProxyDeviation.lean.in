@@ -1,0 +1,66 @@
+import UFL.ControllerBinding
+
+namespace UFL.ProxyDeviation
+open Finset {{dependency_root}}.MetricKMedian {{dependency_root}}.MetricKMedian.Analytic {{dependency_root}}.MetricKMedian.PhysicalPotential
+open UFL.Drift UFL.Controller UFL.ChosenLaw UFL.ControllerBinding UFL.PhysicalFees
+noncomputable section
+variable {N J : ℕ} {I : Type*} [Fintype I] [DecidableEq I]
+
+def wAt (p : Data N J) (idx : Fin N ≃ I) (i : I) : ℝ := p.fee (idx.symm i)
+
+theorem fees (p : Data N J) (idx : Fin N ≃ I) (ω : Bits I) (z : Option (Fin N)) :
+    (p.baseFee z : ℝ) + ∑ i, (p.g:ℝ)*(p.fee i:ℝ)*(vector idx ω z i:ℝ) =
+    (∑ i, (p.g:ℝ)*wAt p idx i) + feeChange p.g (wAt p idx) ω (z.map idx) := by
+  cases z with
+  | none =>
+    simp only [Data.baseFee,Option.elim_none,Rat.cast_zero,vector,Rat.cast_one,mul_one,
+      Option.map_none,feeChange,add_zero,zero_add]
+    simpa [wAt] using idx.sum_comp (fun i => (p.g:ℝ)*wAt p idx i)
+  | some h =>
+    simp only [Data.baseFee,Option.elim_some,Option.map_some,feeChange,vector,
+      UFL.ForecastLaw.cast_survive,UFL.ForecastLaw.surviveR,edge_graph]
+    rw [← idx.sum_comp (fun i => (p.g:ℝ)*wAt p idx i),
+      ← idx.sum_comp (fun i => bit (ω (idx h,i))*((p.g:ℝ)*wAt p idx i))]
+    simp only [wAt,idx.symm_apply_apply,mul_sub,mul_one,sum_sub_distrib]
+    simp only [mul_comm (bit _) ((p.g:ℝ)*_)]
+    ring
+
+def old (p : Data N J) (idx : Fin N ≃ I) (x : ℝ) :=
+  (∑ i, (p.g:ℝ)*wAt p idx i) + ∑ j,
+    (potential x p.g (dAt p idx j) (tracked p idx j) (p.cap j) +
+    (p.tail j:ℝ)*(1-(p.s:ℝ))*mass p.g (tracked p idx j))
+
+def change (p : Data N J) (idx : Fin N ≃ I) (x t : ℝ) (ω : Bits I) (z : Option (Fin N)) :=
+  feeChange p.g (wAt p idx) ω (z.map idx) + ∑ j,
+    (deltaAt x t p.g (p.cap j) (p.retain j) (dAt p idx j) (tracked p idx j) ω (z.map idx) +
+    (p.tail j:ℝ)*(mass p.g (post p idx ω z j).1 - (1-(p.s:ℝ))*mass p.g (tracked p idx j)))
+
+theorem error (p : Data N J) (idx : Fin N ≃ I) (ω : Bits I) (z : Option (Fin N)) (x t κ : ℝ)
+    (hg : 0 ≤ p.g) (hd : ∀ j i, 0 ≤ p.d j i) (hy : ∀ j, mass p.g (tracked p idx j) ≤ 1)
+    (hk : 0 ≤ κ) (hK : |(p.intercept:ℝ)-(1+m t)| ≤ κ) (hB : |(p.slope:ℝ)-B t| ≤ κ) :
+    |((p.source z).value (vector idx ω z):ℝ)-old p idx x-change p idx x t ω z| ≤
+      2*κ*∑ j, cost p.g (dAt p idx j) (tracked p idx j) := by
+  let now := fun j => potential t p.g (dAt p idx j) (post p idx ω z j).1 (post p idx ω z j).2 +
+    (p.tail j:ℝ)*mass p.g (post p idx ω z j).1
+  let before := fun j => potential x p.g (dAt p idx j) (tracked p idx j) (p.cap j) +
+    (p.tail j:ℝ)*(1-(p.s:ℝ))*mass p.g (tracked p idx j)
+  have h := fees p idx ω z
+  have hb : change p idx x t ω z = feeChange p.g (wAt p idx) ω (z.map idx) +
+      ∑ j, (now j - before j) := by
+    unfold change
+    congr 1
+    apply sum_congr rfl
+    intro j _
+    simp only [now,before,deltaAt,ControllerBinding.post]
+    ring
+  rw [p.vertex_value z _ (vertex_all idx ω z),hb]
+  simp only [Rat.cast_add,Rat.cast_sum,Rat.cast_mul]
+  rw [h,sum_sub_distrib]
+  change |(_ + _ + _) - (_ + ∑ j,before j) - (_ + ((∑ j,now j) - ∑ j,before j))| ≤ _
+  rw [show ∀ a b c d e : ℝ, (a+b+c)-(a+d)-(b+(e-d))=c-e by intros; ring,
+    ← sum_sub_distrib,mul_sum]
+  exact (Finset.abs_sum_le_sum_abs _ _).trans (sum_le_sum fun j _ =>
+    row_error p idx ω z j t κ hg (hd j) (hy j) hk hK hB)
+
+end
+end UFL.ProxyDeviation

@@ -1,0 +1,209 @@
+import UFL.RationalRun
+import UFL.TaperScan
+import UFL.ArrayChooser
+
+/-! A strict tabulated implementation of the rational loop. Each taper column,
+    each clock coefficient, and each customer state row is formed before its
+    consumers perform indexed lookups. The output is the original `run`. -/
+
+namespace UFL.RunCache
+
+open Finset {{dependency_root}}.MetricKMedian UFL.Controller UFL.MetricFeatures UFL.RationalRun
+open UFL.Precision UFL.ClockCoefficients
+variable {m J Δ : ℕ}
+
+theorem table_eq {K : ℕ} {V : Type*} (f : Fin K → V) : table f = f := funext (table_apply f)
+
+/-- Sort active slots once, convert the resulting list to an array once, and
+    serve later index queries from that array. -/
+@[macro_inline] private def arrayIndex {I : Type*} [LinearOrder I] (A : Finset I) : Fin A.card → A :=
+  let order := A.sort (· ≤ ·)
+  let arr := order.toArray
+  fun i ↦ ⟨arr[i.val]'(by simp [arr,order]),by
+    simp only [arr,List.getElem_toArray]
+    exact (Finset.mem_sort (· ≤ ·)).mp (List.getElem_mem _)⟩
+
+private theorem array_index_eq {I : Type*} [LinearOrder I] (A : Finset I) (i : Fin A.card) :
+    arrayIndex A i = A.orderIsoOfFin rfl i := by
+  apply Subtype.ext
+  change (A.sort (· ≤ ·)).toArray[i.val]'(by simp) = A.orderEmbOfFin rfl i
+  rw [Finset.orderEmbOfFin_apply,List.getElem_toArray]
+  rfl
+
+@[macro_inline] def sortedIndex (t : State m J Δ) : Fin t.active.card → t.active :=
+  letI := slotOrder m Δ
+  arrayIndex t.active
+
+theorem sorted_index_eq (t : State m J Δ) : sortedIndex t = fun i ↦ enumerate t i := by
+  let _ := slotOrder m Δ
+  exact funext (array_index_eq t.active)
+
+@[macro_inline] def pairTable (d : Fin J → Fin m → ℚ) : Fin m → Fin m → ℚ :=
+  table (fun a ↦ table (fun b ↦ pairDistance d a b))
+
+theorem pair_table_eq (d : Fin J → Fin m → ℚ) : pairTable d = pairDistance d := by
+  funext a b; simp [pairTable]
+
+@[macro_inline] def cachedQ (t : State m J Δ) (D : Fin m → Fin m → ℚ) (g p : ℚ) :
+    Fin t.active.card → Fin t.active.card → ℚ :=
+  letI := slotOrder m Δ
+  let idx := sortedIndex t
+  let sites := (List.finRange t.active.card).map idx
+  let cols := table (fun i ↦
+    let target := idx i
+    let d := fun h : t.active ↦ D target.val.1 h.val.1
+    let col := UFL.TaperScan.radiusAndColumn g p d (group t target) Δ sites
+    table (fun h ↦ col.2 (idx h)))
+  fun h i ↦ cols i h
+
+theorem enum_mem (t : State m J Δ) (u : t.active) :
+    u ∈ (List.finRange t.active.card).map (fun i ↦ enumerate t i) := by
+  exact List.mem_map.mpr ⟨(enumerate t).symm u,List.mem_finRange _,(enumerate t).apply_symm_apply u⟩
+
+theorem cached_q_eq (t : State m J Δ) (D : Fin m → Fin m → ℚ) (g p : ℚ)
+    (h i : Fin t.active.card) :
+    cachedQ t D g p h i =
+      letI := slotOrder m Δ
+      UFL.RationalGraph.marginalQ Δ g p (fun u v : t.active ↦ D u.val.1 v.val.1)
+        (group t) (enumerate t h) (enumerate t i) := by
+  let _ := slotOrder m Δ
+  let ds := fun u : t.active ↦ D (enumerate t i).val.1 u.val.1
+  have he := UFL.TaperScan.column_eq g p ds (group t (enumerate t i)) Δ _ (enum_mem t)
+  simp only [cachedQ,table_eq,sorted_index_eq,UFL.RationalGraph.marginalQ]
+  exact congrArg (fun z : ℚ × (t.active → ℚ) ↦ z.2 (enumerate t h)) he
+
+def cachedData (t : State m J Δ) (D : Fin m → Fin m → ℚ) (d : Fin J → Fin m → ℚ)
+    (w : Fin m → ℚ) (R : Fin J → ℚ) (g s : ℚ) (n r T : ℕ) : Data t.active.card J :=
+  let idx := sortedIndex t
+  let c := clockRat n r s
+  let cn := clockRat n (r+1) s
+  let K := intercept n c
+  let B := slope n c
+  let discount := (1-s)^(T-(r+1))
+  {g:=g, s:=s, fee:=table (fun i ↦ w (idx i).val.1),
+   d:=table (fun j ↦ table (fun i ↦ d j (idx i).val.1)), cap:=t.cap,
+   track:=table (fun j ↦ univ.filter (fun i ↦ (idx i).val ∈ t.tracked j)),
+   retain:=table (fun j ↦ K+B*(g*(t.tracked j).card)),
+   intercept:=intercept n cn,slope:=slope n cn,tail:=table (fun j ↦ 5*R j*discount),
+   q:=cachedQ t D g (taper n c)}
+
+theorem cached_data_eq (t : State m J Δ) (d : Fin J → Fin m → ℚ)
+    (w : Fin m → ℚ) (R : Fin J → ℚ) (g s : ℚ) (n r T : ℕ) :
+    cachedData t (pairTable d) d w R g s n r T = data t d w R g s n r T := by
+  have hq : cachedQ t (pairTable d) g (taper n (clockRat n r s)) =
+      fun h i ↦ probabilities t d g (taper n (clockRat n r s)) (enumerate t h) (enumerate t i) := by
+    funext h i
+    rw [pair_table_eq]
+    exact cached_q_eq t (pairDistance d) _ _ h i
+  simp only [cachedData,data,table_eq,hq,sorted_index_eq]
+
+def advanceWith (t : State m J Δ) (p : Data t.active.card J)
+    (outcome : Option (Fin t.active.card) × DeRand.Vector t.active.card) : State m J Δ :=
+  match outcome.1 with
+  | none => t
+  | some h =>
+    let idx := sortedIndex t
+    let v := table outcome.2
+    let f := (idx h).val.1
+    let live := (univ.filter (fun k => v k=1)).image (fun k => (idx k).val)
+    let full := (univ : Finset (Fin Δ)).image (fun k => (f,k))
+    ⟨live ∪ full,table (fun j =>
+      (univ.filter (fun i => p.keep (some h) j i=true ∧ v i=1)).image (fun i => (idx i).val)),
+      table (fun j => p.newCap (some h) j)⟩
+
+theorem advance_with_eq (t : State m J Δ) (p : Data t.active.card J) :
+    advanceWith t p p.choose = advance t p := by
+  cases h : p.choose.1 <;> simp [advanceWith,advance,h,table_eq,sorted_index_eq]
+
+def loop (D : Fin m → Fin m → ℚ) (d : Fin J → Fin m → ℚ) (w : Fin m → ℚ) (R : Fin J → ℚ)
+    (g s : ℚ) (n T : ℕ) (init : State m J Δ) : ℕ → State m J Δ
+  | 0 => init
+  | r+1 =>
+    let t := loop D d w R g s n T init r
+    let p := cachedData t D d w R g s n r T
+    advanceWith t p p.choose
+
+/-- Actual cross-round storage uses two array fields. This representation
+    cannot postpone the whole previous customer table until the next lookup. -/
+structure Frozen (m J Δ : ℕ) where
+  active : Finset (Slot m Δ)
+  trackedRows : Vector (Finset (Slot m Δ)) J
+  caps : Vector ℚ J
+
+def freeze (t : State m J Δ) : Frozen m J Δ :=
+  ⟨t.active,Vector.ofFn t.tracked,Vector.ofFn t.cap⟩
+
+def Frozen.view (v : Frozen m J Δ) : State m J Δ :=
+  ⟨v.active,v.trackedRows.get,v.caps.get⟩
+
+theorem view_freeze (t : State m J Δ) : (freeze t).view = t := by
+  cases t
+  simp only [freeze,Frozen.view,State.mk.injEq,true_and]
+  constructor <;> funext i <;> simp [Vector.get_eq_getElem]
+
+def frozenLoop (D : Fin m → Fin m → ℚ) (d : Fin J → Fin m → ℚ) (w : Fin m → ℚ) (R : Fin J → ℚ)
+    (g s : ℚ) (n T : ℕ) (init : State m J Δ) : ℕ → Frozen m J Δ
+  | 0 => freeze init
+  | r+1 =>
+    let stored := frozenLoop D d w R g s n T init r
+    let t := stored.view
+    let p := cachedData t D d w R g s n r T
+    let choice := UFL.ArrayChooser.chooseStored p
+    freeze (advanceWith t p choice.view)
+
+/-- Tail-recursive native loop; only the current frozen state survives. -/
+def frozenGo (D : Fin m → Fin m → ℚ) (d : Fin J → Fin m → ℚ) (w : Fin m → ℚ) (R : Fin J → ℚ)
+    (g s : ℚ) (n T : ℕ) : ℕ → ℕ → Frozen m J Δ → Frozen m J Δ
+  | 0, _, stored => stored
+  | fuel+1, r, stored =>
+    let t := stored.view
+    let p := cachedData t D d w R g s n r T
+    let c := UFL.ArrayChooser.chooseStored p
+    frozenGo D d w R g s n T fuel (r+1) (freeze (advanceWith t p c.view))
+
+theorem frozen_go_eq (D : Fin m → Fin m → ℚ) (d : Fin J → Fin m → ℚ) (w : Fin m → ℚ) (R : Fin J → ℚ)
+    (g s : ℚ) (n T : ℕ) (init : State m J Δ) (fuel r : ℕ) :
+    frozenGo D d w R g s n T fuel r (frozenLoop D d w R g s n T init r) =
+      frozenLoop D d w R g s n T init (r+fuel) := by
+  induction fuel generalizing r with
+  | zero => rfl
+  | succ k ih =>
+    rw [show r+(k+1)=(r+1)+k by omega]
+    exact ih (r+1)
+
+def frozenLoopTR (D : Fin m → Fin m → ℚ) (d : Fin J → Fin m → ℚ) (w : Fin m → ℚ) (R : Fin J → ℚ)
+    (g s : ℚ) (n T : ℕ) (init : State m J Δ) (fuel : ℕ) : Frozen m J Δ :=
+  frozenGo D d w R g s n T fuel 0 (freeze init)
+
+@[csimp] theorem frozen_loop_eq_tr : @frozenLoop = @frozenLoopTR := by
+  funext m J Δ D d w R g s n T init fuel
+  symm
+  simpa only [frozenLoopTR,frozenLoop,Nat.zero_add] using frozen_go_eq D d w R g s n T init fuel 0
+
+theorem frozen_eq (D : Fin m → Fin m → ℚ) (d : Fin J → Fin m → ℚ) (w : Fin m → ℚ) (R : Fin J → ℚ)
+    (g s : ℚ) (n T : ℕ) (init : State m J Δ) (r : ℕ) :
+    (frozenLoop D d w R g s n T init r).view = loop D d w R g s n T init r := by
+  induction r with
+  | zero => exact view_freeze init
+  | succ r ih =>
+    simp only [frozenLoop,loop,view_freeze,(UFL.ArrayChooser.choose_spec _).1]
+    exact congrArg (fun t ↦ let p := cachedData t D d w R g s n r T; advanceWith t p p.choose) ih
+
+def runCached (d : Fin J → Fin m → ℚ) (w : Fin m → ℚ) (R : Fin J → ℚ)
+    (g s : ℚ) (n T : ℕ) (init : State m J Δ) (r : ℕ) : State m J Δ :=
+  let D := pairTable d
+  (frozenLoop D d w R g s n T init r).view
+
+theorem run_cached_eq (d : Fin J → Fin m → ℚ) (w : Fin m → ℚ) (R : Fin J → ℚ)
+    (g s : ℚ) (n T : ℕ) (init : State m J Δ) (r : ℕ) :
+    runCached d w R g s n T init r = run d w R g s n T init r := by
+  change (frozenLoop (pairTable d) d w R g s n T init r).view = _
+  rw [frozen_eq]
+  induction r with
+  | zero => rfl
+  | succ r ih =>
+    change loop (pairTable d) d w R g s n T init r = _ at ih
+    simp only [loop,run,cached_data_eq,advance_with_eq]
+    exact congrArg (fun t ↦ advance t (data t d w R g s n r T)) ih
+
+end UFL.RunCache

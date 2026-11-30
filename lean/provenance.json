@@ -1,0 +1,2152 @@
+{
+  "snapshot_sha256": "811f200a9dafe7d041aa835905e0150745297c80fd24e14cf186231f89a5167f",
+  "repository": 1407950271,
+  "revisions": {
+    "metric": "adc7f1241b42e322a6451854ab7e4b4c146bf78a",
+    "linear": "3344da59991ed94f9ba711217b29c1d760badfa6"
+  },
+  "bootstrap_blob": "db85123de761297828da0b81e38a5159b756ca5c",
+  "project": [
+    {
+      "target": "KernelAudit.lean",
+      "public": "project/KernelAudit.lean",
+      "template": false,
+      "sha256": "fc52052e7a61d6f897410c62c46c6727b090a7bd44d85227bfc7ff667b02325b"
+    },
+    {
+      "target": "UFL.lean",
+      "public": "project/UFL.lean",
+      "template": false,
+      "sha256": "338b04d57ce5731b8df72082db007112bcdd4327df38ecf9f80118ad8ef11751"
+    },
+    {
+      "target": "UFL/ArrayChooser.lean",
+      "public": "project/UFL/ArrayChooser.lean",
+      "template": false,
+      "sha256": "21ffc1a3099d13a179c44a826946eab91deec664451c811379c168e7b93a1780"
+    },
+    {
+      "target": "UFL/Augment.lean",
+      "public": "project/UFL/Augment.lean",
+      "template": false,
+      "sha256": "a38b31a36d3639b3fd01a52276d66e529917ef5279a50d839d5bc4000f4045d5"
+    },
+    {
+      "target": "UFL/AugmentEndpoint.lean",
+      "public": "project/UFL/AugmentEndpoint.lean",
+      "template": false,
+      "sha256": "8812f2a4545eac36b187166a46e64ed3c0173fc7ca7a0ded4004ce6455915b95"
+    },
+    {
+      "target": "UFL/BinaryAdvance.lean",
+      "public": "project/UFL/BinaryAdvance.lean",
+      "template": false,
+      "sha256": "df506c3d918666b1ce4dbbce761586dd7559715d61dd6bcee705250f8405a54c"
+    },
+    {
+      "target": "UFL/BinaryChooser.lean",
+      "public": "project/UFL/BinaryChooser.lean",
+      "template": false,
+      "sha256": "8d9b7f01d42683cb1307da8197a8848f75fe0a44fb2872e4e3351c43492a71c2"
+    },
+    {
+      "target": "UFL/BinaryCircuit.lean",
+      "public": "project/UFL/BinaryCircuit.lean",
+      "template": false,
+      "sha256": "b3e26fe8e430f7204de9947b32eca4aaf1d25c52425a2c27985ee6f348b61194"
+    },
+    {
+      "target": "UFL/BinaryCopy.lean",
+      "public": "project/UFL/BinaryCopy.lean",
+      "template": false,
+      "sha256": "3ba6120c6ac5cc519c4726326ecdd4901f66f52362526d429b977cf64a3c9d3b"
+    },
+    {
+      "target": "UFL/BinaryDecisions.lean",
+      "public": "project/UFL/BinaryDecisions.lean",
+      "template": false,
+      "sha256": "73c1b5671c036b7da7b1f1ae86351b8d0f70dad310bf57b80e949cc383357615"
+    },
+    {
+      "target": "UFL/BinaryDivision.lean",
+      "public": "project/UFL/BinaryDivision.lean",
+      "template": false,
+      "sha256": "9622680260d755bc3fb8666c6d87b70471207d00bb4794d6df1cefeb27bc7b50"
+    },
+    {
+      "target": "UFL/BinaryEndpoint.lean",
+      "public": "project/UFL/BinaryEndpoint.lean",
+      "template": false,
+      "sha256": "0793165344bc467c9b6d0cce92948956e2eee59fc0a86c6c36b3e958db26ac06"
+    },
+    {
+      "target": "UFL/BinaryFrontProgram.lean",
+      "public": "project/UFL/BinaryFrontProgram.lean",
+      "template": false,
+      "sha256": "00f4a97bbe28568119811c5bf55ae2c94222ce947b9ff41910644d49cb0c4448"
+    },
+    {
+      "target": "UFL/BinaryFrontScan.lean",
+      "public": "project/UFL/BinaryFrontScan.lean",
+      "template": false,
+      "sha256": "fab1ce31ad4c21f918258407a0ee8145063e00e8648925be97755eac2f27d0fd"
+    },
+    {
+      "target": "UFL/BinaryInput.lean",
+      "public": "project/UFL/BinaryInput.lean",
+      "template": false,
+      "sha256": "cace1956cc739e8a1ef5fbd38b37b18b60ffad3c1ab8b68e5cbc62b91f38cc44"
+    },
+    {
+      "target": "UFL/BinaryInterpret.lean",
+      "public": "project/UFL/BinaryInterpret.lean",
+      "template": false,
+      "sha256": "1492dcef197df20e8887c4bf4cf11b57456f8d0ec5b24e64cec64ccb8ac1de03"
+    },
+    {
+      "target": "UFL/BinaryNatural.lean",
+      "public": "project/UFL/BinaryNatural.lean",
+      "template": false,
+      "sha256": "7b6a91cc7dd62e45759fe610d3c760403b26f456bdb375bb5348dc67b0e5df84"
+    },
+    {
+      "target": "UFL/BinaryNormalize.lean",
+      "public": "project/UFL/BinaryNormalize.lean",
+      "template": false,
+      "sha256": "c46bd7ea00ca8b611cb4a64eca49ae7fd03890722c77725d289504476ebecd0c"
+    },
+    {
+      "target": "UFL/BinaryPreparing.lean",
+      "public": "project/UFL/BinaryPreparing.lean",
+      "template": false,
+      "sha256": "deb098318ea855fd89918dd23b72082f1c4f126cd645cd248be126610f072a29"
+    },
+    {
+      "target": "UFL/BinaryProduct.lean",
+      "public": "project/UFL/BinaryProduct.lean",
+      "template": false,
+      "sha256": "48b6ccb538bebedbd54611fca217b48086e015ad8159e95a08423d1ed727cdb6"
+    },
+    {
+      "target": "UFL/BinaryRounding.lean",
+      "public": "project/UFL/BinaryRounding.lean",
+      "template": false,
+      "sha256": "044b2a93cd5e18edaa077131e432bb65312353f8e49ae9d94bc9e89b63918029"
+    },
+    {
+      "target": "UFL/BinaryScheduleEnvelope.lean",
+      "public": "project/UFL/BinaryScheduleEnvelope.lean",
+      "template": false,
+      "sha256": "bddf1713aa09cb84df58ed822e3f34529b200c24699056f17f12e9117f48d75e"
+    },
+    {
+      "target": "UFL/BinaryStreamEndpoint.lean",
+      "public": "project/UFL/BinaryStreamEndpoint.lean",
+      "template": false,
+      "sha256": "0a7785be8669f65caa1f7734993f91cd226ecbff0c357e5b36f3ba3162a1ac30"
+    },
+    {
+      "target": "UFL/BinaryWords.lean",
+      "public": "project/UFL/BinaryWords.lean",
+      "template": false,
+      "sha256": "d30184895cb8193f0e333428576ed852d9248ade40b1e44d007d309d51e9ab6b"
+    },
+    {
+      "target": "UFL/BinaryWork.lean",
+      "public": "project/UFL/BinaryWork.lean",
+      "template": false,
+      "sha256": "efb943c0ea965a1410e1c80ddeccebcebf718ed621b6ee9b1cfdc76ffc50e113"
+    },
+    {
+      "target": "UFL/BitEndpointCore.lean",
+      "public": "project/UFL/BitEndpointCore.lean",
+      "template": false,
+      "sha256": "58fcaf79fa18a4f69bfdd5ae1207a6212b3c8332ab54a3a7f4bf75f87b687576"
+    },
+    {
+      "target": "UFL/BitReceipt.lean",
+      "public": "project/UFL/BitReceipt.lean",
+      "template": false,
+      "sha256": "efd383ffd116aabc2c41eae94f674095d43bd377a0dfb25b63d576252c7b302c"
+    },
+    {
+      "target": "UFL/BitTapeStore.lean",
+      "public": "project/UFL/BitTapeStore.lean",
+      "template": false,
+      "sha256": "e40bf1af074fa0c9ffd1f6310a5a67aff8af6677cfbe5052a4dca717ba480810"
+    },
+    {
+      "target": "UFL/BitmapInput.lean",
+      "public": "project/UFL/BitmapInput.lean",
+      "template": false,
+      "sha256": "27c43482e352e61bb5714e77a2fa6cb4a45d02353ef5bd08ab10c6b5ff1e702b"
+    },
+    {
+      "target": "UFL/BitmapRows.lean",
+      "public": "project/UFL/BitmapRows.lean",
+      "template": false,
+      "sha256": "2a5cdab5efb84abf26ec32fc98e4704ffba958d909b05f504c64d6aef049a750"
+    },
+    {
+      "target": "UFL/BoundaryBitExtra.lean",
+      "public": "project/UFL/BoundaryBitExtra.lean",
+      "template": false,
+      "sha256": "75094b7457dba081c2af1c6a1819dfbda6e9ca98d9036f0f2c11c2b305d43e54"
+    },
+    {
+      "target": "UFL/BoundaryDistances.lean",
+      "public": "project/UFL/BoundaryDistances.lean",
+      "template": false,
+      "sha256": "3629196b914a4018f5d01cd6c5b181ac86cd022ede08037822ecc473ca703d73"
+    },
+    {
+      "target": "UFL/BoundaryGreedy.lean",
+      "public": "project/UFL/BoundaryGreedy.lean",
+      "template": false,
+      "sha256": "8eb20e4e8757a1f453e4c3ed4c7e0d074a740d61af4d7f0f6bec0d92eebd901c"
+    },
+    {
+      "target": "UFL/BoundaryHeight.lean",
+      "public": "project/UFL/BoundaryHeight.lean",
+      "template": false,
+      "sha256": "1eb1dfaa785eb13e3a79d4023eb4b22b60d3dff4145e066534a2b2d1f74454e5"
+    },
+    {
+      "target": "UFL/BoundaryLeaves.lean",
+      "public": "project/UFL/BoundaryLeaves.lean.in",
+      "template": true,
+      "sha256": "25764f1b0ba1403ab66e7886569f3ccb61ebff0279374dae2583c87357047149"
+    },
+    {
+      "target": "UFL/BoundaryMeter.lean",
+      "public": "project/UFL/BoundaryMeter.lean",
+      "template": false,
+      "sha256": "9399128470923ab947734c72e71e742c067044c66ee3a50749f3c547b3d248f1"
+    },
+    {
+      "target": "UFL/BoundaryObjective.lean",
+      "public": "project/UFL/BoundaryObjective.lean",
+      "template": false,
+      "sha256": "4678b1ce90dc006574e5f026a09d20608a64fcc4ddab199cac60e6db41388a33"
+    },
+    {
+      "target": "UFL/BoundaryPacking.lean",
+      "public": "project/UFL/BoundaryPacking.lean",
+      "template": false,
+      "sha256": "e4b3111e2021cdcb28c993805d44413db1f0cb2f785d9c33d05e59a086f73053"
+    },
+    {
+      "target": "UFL/BoundaryPrepare.lean",
+      "public": "project/UFL/BoundaryPrepare.lean",
+      "template": false,
+      "sha256": "da3aaa380e096e62f95b5744e48ee9709754a2012e35a1b901009dc30957052c"
+    },
+    {
+      "target": "UFL/BoundaryRanks.lean",
+      "public": "project/UFL/BoundaryRanks.lean",
+      "template": false,
+      "sha256": "aad36f034b6dd6bfa617cd6eb8181d0ff3ad24409a054a9bccd66a685cb4f0f1"
+    },
+    {
+      "target": "UFL/BoundaryRepeated.lean",
+      "public": "project/UFL/BoundaryRepeated.lean",
+      "template": false,
+      "sha256": "a7e69641c976ca765ae49a5bdc9a5f051c61113e22490f9e91fd34aed0cabf3f"
+    },
+    {
+      "target": "UFL/BoundarySortWork.lean",
+      "public": "project/UFL/BoundarySortWork.lean",
+      "template": false,
+      "sha256": "3ccbb6f478e6bee7e2374b4fb251082f5d02ce06d9d6a8de7f7dff7f3883027e"
+    },
+    {
+      "target": "UFL/BundleGrid.lean",
+      "public": "project/UFL/BundleGrid.lean.in",
+      "template": true,
+      "sha256": "5d7e425b821b6786168f28188f073201e028ff8b69aa71e8edc858ab9fc84b0e"
+    },
+    {
+      "target": "UFL/CachedExecution.lean",
+      "public": "project/UFL/CachedExecution.lean",
+      "template": false,
+      "sha256": "2a9e09d6f5bf47c9b9a91c99f9b9f1ccd214b75483e73ae5a3f055b0f8ba32c9"
+    },
+    {
+      "target": "UFL/CachedGraphWork.lean",
+      "public": "project/UFL/CachedGraphWork.lean.in",
+      "template": true,
+      "sha256": "0013f2dbe826fcd18ef877e698707817fce47da2999145a1f64be591b8f120f7"
+    },
+    {
+      "target": "UFL/CachedReadTrace.lean",
+      "public": "project/UFL/CachedReadTrace.lean",
+      "template": false,
+      "sha256": "894fb5cde0af66a338355175376da32824e81d700266bd9df7a2634e730d0c17"
+    },
+    {
+      "target": "UFL/CentralAudit.lean",
+      "public": "project/UFL/CentralAudit.lean",
+      "template": false,
+      "sha256": "15b43d7d241e27c57c82b58f657bc1e7da83451d0c85aa7e9c542664eba26090"
+    },
+    {
+      "target": "UFL/CentralColumns.lean",
+      "public": "project/UFL/CentralColumns.lean",
+      "template": false,
+      "sha256": "2fbf4d4e0875520f3baccbdec0494862467df9b89adbf41a5fee8910225a1767"
+    },
+    {
+      "target": "UFL/CentralMembership.lean",
+      "public": "project/UFL/CentralMembership.lean",
+      "template": false,
+      "sha256": "929a703f2658347de3e9a9705f112b4afced3816be661ccdc58899423ac273d9"
+    },
+    {
+      "target": "UFL/CentralPolynomial.lean",
+      "public": "project/UFL/CentralPolynomial.lean",
+      "template": false,
+      "sha256": "15f1829296067eddf78ae18dc5549e9db8ba1a268d8efa879b4040c58fb788bf"
+    },
+    {
+      "target": "UFL/CentralReadout.lean",
+      "public": "project/UFL/CentralReadout.lean",
+      "template": false,
+      "sha256": "17a1e8459f1123287e71f8782447d99cfdc5e1df6223caf951f95834664f7491"
+    },
+    {
+      "target": "UFL/CentralRealized.lean",
+      "public": "project/UFL/CentralRealized.lean",
+      "template": false,
+      "sha256": "792516eb41cc8b0985ddb51b37b1459e0f2f4292cf55129df1c60ccffc0b3b7a"
+    },
+    {
+      "target": "UFL/ChosenLaw.lean",
+      "public": "project/UFL/ChosenLaw.lean.in",
+      "template": true,
+      "sha256": "74b8f1abba811c3c555a7f74f99cdca62b9a041ea56ac312d6a3f69b26093287"
+    },
+    {
+      "target": "UFL/ClockBits.lean",
+      "public": "project/UFL/ClockBits.lean",
+      "template": false,
+      "sha256": "d90652413966d2d84579692977c1e279f1531857727b010abaa7357a1165ade5"
+    },
+    {
+      "target": "UFL/ClockBundle.lean",
+      "public": "project/UFL/ClockBundle.lean",
+      "template": false,
+      "sha256": "2929a4c1d851444e2f24486b27de5b1f28d961f5398decbe1cf229a2904b11e7"
+    },
+    {
+      "target": "UFL/ClockCoefficients.lean",
+      "public": "project/UFL/ClockCoefficients.lean.in",
+      "template": true,
+      "sha256": "d187bf2dce97d18f800e162cad70d915f53ce35a7c85cd24465b5532f5a2844b"
+    },
+    {
+      "target": "UFL/ColocatedCost.lean",
+      "public": "project/UFL/ColocatedCost.lean.in",
+      "template": true,
+      "sha256": "23803f6b5a32bd31f1bce7733994c524a9a73d44b7fde18ab873f2923ef8dd4c"
+    },
+    {
+      "target": "UFL/ColumnAssembly.lean",
+      "public": "project/UFL/ColumnAssembly.lean",
+      "template": false,
+      "sha256": "58ff4b356c24046ee06d0fa7edcd3bbf7ae8e025cfa6932e785461e92d855c67"
+    },
+    {
+      "target": "UFL/ColumnLabels.lean",
+      "public": "project/UFL/ColumnLabels.lean",
+      "template": false,
+      "sha256": "ac2c01499ab468505b8088595b38c5b0359ec0641cb35d7bd94c8ba26793cf0b"
+    },
+    {
+      "target": "UFL/ComparatorMargin.lean",
+      "public": "project/UFL/ComparatorMargin.lean",
+      "template": false,
+      "sha256": "64fa56866a84b87748a5059f3727b6075a59003eac578d99fc53f4ddc373123b"
+    },
+    {
+      "target": "UFL/CompiledClock.lean",
+      "public": "project/UFL/CompiledClock.lean",
+      "template": false,
+      "sha256": "8016e8c99134f36666df76024b00927662b41d41a849120c92758e623982f13c"
+    },
+    {
+      "target": "UFL/CompiledColumn.lean",
+      "public": "project/UFL/CompiledColumn.lean.in",
+      "template": true,
+      "sha256": "3348581d65e9a724be27b64e7226d963f3e621676bcda0f45331d7fdad6cd087"
+    },
+    {
+      "target": "UFL/CompiledTaper.lean",
+      "public": "project/UFL/CompiledTaper.lean",
+      "template": false,
+      "sha256": "410e32694784a29bda7692883bb55314983fcebcc12e1d8e0f1c382b39de49a2"
+    },
+    {
+      "target": "UFL/Completion.lean",
+      "public": "project/UFL/Completion.lean.in",
+      "template": true,
+      "sha256": "bc3224d8c01fffb55b0948f72706b9a3e574c5bd3b01c37e406e9be361f9e548"
+    },
+    {
+      "target": "UFL/Complexity.lean",
+      "public": "project/UFL/Complexity.lean",
+      "template": false,
+      "sha256": "fedca25515b914522e6a5afc229448c5c1480a8966572a6aacfca46c2359e04c"
+    },
+    {
+      "target": "UFL/ConditioningExample.lean",
+      "public": "project/UFL/ConditioningExample.lean",
+      "template": false,
+      "sha256": "22bd76d7b67589186c3bf7d5438c14d1ae758573442ba058686fb6100c32f9ba"
+    },
+    {
+      "target": "UFL/ControlledStep.lean",
+      "public": "project/UFL/ControlledStep.lean.in",
+      "template": true,
+      "sha256": "e52734116f1936b09fcb0243ff1c2654891b72f1f9f9c0ddf0d7b32165d8af7d"
+    },
+    {
+      "target": "UFL/Controller.lean",
+      "public": "project/UFL/Controller.lean",
+      "template": false,
+      "sha256": "07083b26b272634e08ef5450cf1d00f1185cb9c751e2343590b8cb412c5a4587"
+    },
+    {
+      "target": "UFL/ControllerBinding.lean",
+      "public": "project/UFL/ControllerBinding.lean.in",
+      "template": true,
+      "sha256": "f948fb858a940579f4bc5fc0b5df1d0ce596793a8653d4a20a5c9488b6d8a309"
+    },
+    {
+      "target": "UFL/ControllerFields.lean",
+      "public": "project/UFL/ControllerFields.lean",
+      "template": false,
+      "sha256": "4bd2aa905018ef02135a9afcd1de2cfb945b38bd96faf2bdf8f849b2f448afd1"
+    },
+    {
+      "target": "UFL/ControllerPrice.lean",
+      "public": "project/UFL/ControllerPrice.lean",
+      "template": false,
+      "sha256": "0ec31ed9e48efb7d01b29db759a3f9af1c30c4d7280671bf6df0d0a6ae902b8a"
+    },
+    {
+      "target": "UFL/ControllerProof.lean",
+      "public": "project/UFL/ControllerProof.lean",
+      "template": false,
+      "sha256": "5542ab6ceb7fb267f8f767f39517a8d2609a3b99389114cf4b115cc73817d349"
+    },
+    {
+      "target": "UFL/ControllerReachable.lean",
+      "public": "project/UFL/ControllerReachable.lean",
+      "template": false,
+      "sha256": "0d4b2bdd969712a609d0569fc56591f3f6a3b1e1a4ac128189abac33a1ca34aa"
+    },
+    {
+      "target": "UFL/ControllerTape.lean",
+      "public": "project/UFL/ControllerTape.lean",
+      "template": false,
+      "sha256": "c90454b529443ce874908a9bd2a6461e1169d4bb48ef3373f382134694b9597f"
+    },
+    {
+      "target": "UFL/ControllerValue.lean",
+      "public": "project/UFL/ControllerValue.lean",
+      "template": false,
+      "sha256": "ccbde62f83560c21b1a8c7cf123489c17a26fa5a21fe8c8acff3bf36885fb75c"
+    },
+    {
+      "target": "UFL/CostCircuit.lean",
+      "public": "project/UFL/CostCircuit.lean",
+      "template": false,
+      "sha256": "ede1d1189d3416023f4c1e4caff058e451e726e0e544bea9f503e9e1e0bd3d9b"
+    },
+    {
+      "target": "UFL/DeRand.lean",
+      "public": "project/UFL/DeRand.lean",
+      "template": false,
+      "sha256": "1a9d7b2b9ab1069e27f6de87fcf59177bdffa57435dc0e4268891c7af01d0926"
+    },
+    {
+      "target": "UFL/DeRandReal.lean",
+      "public": "project/UFL/DeRandReal.lean",
+      "template": false,
+      "sha256": "734036e06b68e63b58a4b7d076a459e91626a2ec7b22f0d39befc082e98a4e49"
+    },
+    {
+      "target": "UFL/DenseAlgorithm.lean",
+      "public": "project/UFL/DenseAlgorithm.lean",
+      "template": false,
+      "sha256": "cb198d983220156374e55ddbe174f3b4dd10712b61217074d3897cc8438ecd07"
+    },
+    {
+      "target": "UFL/DenseEndpoint.lean",
+      "public": "project/UFL/DenseEndpoint.lean",
+      "template": false,
+      "sha256": "9662f62c04700350faefaf340341f8f12ca00548bd69f8ec533c3b3190660a4d"
+    },
+    {
+      "target": "UFL/DenseInput.lean",
+      "public": "project/UFL/DenseInput.lean",
+      "template": false,
+      "sha256": "9748d721c5177583336c153455f2c03a103de83b4a33ef5cefec87fc3b708fc5"
+    },
+    {
+      "target": "UFL/DensePipeline.lean",
+      "public": "project/UFL/DensePipeline.lean",
+      "template": false,
+      "sha256": "105aef0018179d3bbeac7022a253e483f3544f0f83ec4718adf44b3ad0279ffc"
+    },
+    {
+      "target": "UFL/DenseSize.lean",
+      "public": "project/UFL/DenseSize.lean.in",
+      "template": true,
+      "sha256": "2b5c8fcfcfe952c35fe001183b018d616e6a59b57e03e89c733f0cfdc71f9f3b"
+    },
+    {
+      "target": "UFL/Drift.lean",
+      "public": "project/UFL/Drift.lean.in",
+      "template": true,
+      "sha256": "5d94c65658abcce412cf4ffd9687d0df055a64f1edfd85570342aa9f76fee828"
+    },
+    {
+      "target": "UFL/EndToEnd.lean",
+      "public": "project/UFL/EndToEnd.lean",
+      "template": false,
+      "sha256": "e08109e157b85605bdf36918f1adf7af1a3931d7acebd513521c8e4832dd8f01"
+    },
+    {
+      "target": "UFL/EndpointConstant.lean",
+      "public": "project/UFL/EndpointConstant.lean",
+      "template": false,
+      "sha256": "19a71ca2d32d57a2f1fe2f34194c7d194ff9c58b5f71d1b056d0a3f53126bae4"
+    },
+    {
+      "target": "UFL/EndpointInterval.lean",
+      "public": "project/UFL/EndpointInterval.lean.in",
+      "template": true,
+      "sha256": "6155c6ff1178eafa662800efd172bd7fb0126a4fa51b8af975efaf1ab36d55cc"
+    },
+    {
+      "target": "UFL/ExecEndpoint.lean",
+      "public": "project/UFL/ExecEndpoint.lean",
+      "template": false,
+      "sha256": "96eabac0fc2ca26a850eca5a16f6f24f46d7a1089933706cdbb083aeb0d6bee5"
+    },
+    {
+      "target": "UFL/ExecPacking.lean",
+      "public": "project/UFL/ExecPacking.lean.in",
+      "template": true,
+      "sha256": "51ed08aa81835cdf16e05b6537ff61989cb8f555dc983e07262eaf5969704961"
+    },
+    {
+      "target": "UFL/ExecPhysical.lean",
+      "public": "project/UFL/ExecPhysical.lean.in",
+      "template": true,
+      "sha256": "6f878af9df72d7ddc8994e8c6477db8003d2d4462b90c3aa5935867fade14c2f"
+    },
+    {
+      "target": "UFL/ExecPipeline.lean",
+      "public": "project/UFL/ExecPipeline.lean",
+      "template": false,
+      "sha256": "88d7f94b5daa4e5986bc0a46d7a588a16f366f73752769b687fbd5fdf32460cd"
+    },
+    {
+      "target": "UFL/ExecPipelineContract.lean",
+      "public": "project/UFL/ExecPipelineContract.lean",
+      "template": false,
+      "sha256": "03e0c45d24630aa2eb357759f07a00fc902a4aca0b3c38e71840f55260a0639f"
+    },
+    {
+      "target": "UFL/ExecPipelineProof.lean",
+      "public": "project/UFL/ExecPipelineProof.lean",
+      "template": false,
+      "sha256": "074711da91fe15b99f2aadac088980a38b5cc193691fb9016f387f3a263b1d96"
+    },
+    {
+      "target": "UFL/ExecPrepCache.lean",
+      "public": "project/UFL/ExecPrepCache.lean",
+      "template": false,
+      "sha256": "5d46b54453dd8e1692b8be851138937a118d3335cc9375a53683f2c118d2a319"
+    },
+    {
+      "target": "UFL/ExecPrepare.lean",
+      "public": "project/UFL/ExecPrepare.lean.in",
+      "template": true,
+      "sha256": "5060f5fbb7514f76190d8a01f8c5725634ce6560dc9f3c8c839b0040c4d2a215"
+    },
+    {
+      "target": "UFL/ExecRunFinish.lean",
+      "public": "project/UFL/ExecRunFinish.lean.in",
+      "template": true,
+      "sha256": "b53420118ae9c9ff1c068038042e54074aa6b39093282fae2e4d14dea8420142"
+    },
+    {
+      "target": "UFL/ExecScalarScan.lean",
+      "public": "project/UFL/ExecScalarScan.lean.in",
+      "template": true,
+      "sha256": "f3f24cab776b2182b31bbb2bc8366ef3eeb8b1fc60d474da271cc930e074ee84"
+    },
+    {
+      "target": "UFL/ExecSeedApply.lean",
+      "public": "project/UFL/ExecSeedApply.lean.in",
+      "template": true,
+      "sha256": "8d0ec76293f96d07618aff1c47e8ceb2590e6748335a0c01483f7947189ca2e5"
+    },
+    {
+      "target": "UFL/ExecSeedIdentity.lean",
+      "public": "project/UFL/ExecSeedIdentity.lean.in",
+      "template": true,
+      "sha256": "3b36c64915203a651d6eed58d53ee3009e5bac262bf1fe02852884ebed6c2781"
+    },
+    {
+      "target": "UFL/ExecSeedScale.lean",
+      "public": "project/UFL/ExecSeedScale.lean",
+      "template": false,
+      "sha256": "79e319aca92258cb58955e4d2487143475cc8785fa111311682382a2ca5eb64d"
+    },
+    {
+      "target": "UFL/ExecSeedWeak.lean",
+      "public": "project/UFL/ExecSeedWeak.lean.in",
+      "template": true,
+      "sha256": "f192abba17a24627d9e8bde86b371dba70f845149d4035dc7357b728f1afed2c"
+    },
+    {
+      "target": "UFL/ExecSelect.lean",
+      "public": "project/UFL/ExecSelect.lean",
+      "template": false,
+      "sha256": "bd920baf3946d3f28db2fe39bb4ebc0a05c3d5b4ae3aa1432af94d6433dd6911"
+    },
+    {
+      "target": "UFL/ExecTerminal.lean",
+      "public": "project/UFL/ExecTerminal.lean.in",
+      "template": true,
+      "sha256": "4a1a61e65e829a33627406ce3f177caec2ec1e4b2277b8656115abc2fde0d697"
+    },
+    {
+      "target": "UFL/ExecWeakReadout.lean",
+      "public": "project/UFL/ExecWeakReadout.lean.in",
+      "template": true,
+      "sha256": "5661d1261bde7c90d6b5745772f7e77035288473b64906eb1eeaec73fea3a5a1"
+    },
+    {
+      "target": "UFL/FacilityDistanceCost.lean",
+      "public": "project/UFL/FacilityDistanceCost.lean",
+      "template": false,
+      "sha256": "01ee8da7d3b92aad32935c0444734342ba07a201396191f3e07593e2966bbe8c"
+    },
+    {
+      "target": "UFL/ForecastLaw.lean",
+      "public": "project/UFL/ForecastLaw.lean.in",
+      "template": true,
+      "sha256": "072778fde28b9b68d1017851f2f2e82c1be23b4bbba05e1d9c596585c1141c18"
+    },
+    {
+      "target": "UFL/FrontBitEnvelope.lean",
+      "public": "project/UFL/FrontBitEnvelope.lean",
+      "template": false,
+      "sha256": "324876d62c2efa9f0a79caf6ac93cc729d284b9ae2a2f8283f914f13859f56e0"
+    },
+    {
+      "target": "UFL/FrontListEntry.lean",
+      "public": "project/UFL/FrontListEntry.lean",
+      "template": false,
+      "sha256": "c5147b69e9c6f2d1350655df2c111ece9c0518a19d0033298b094ca725b6bb04"
+    },
+    {
+      "target": "UFL/FrontListGrid.lean",
+      "public": "project/UFL/FrontListGrid.lean",
+      "template": false,
+      "sha256": "0c31a9256cba9919c79e71654791964de1a84ad224fbfcd689c916556f17cef6"
+    },
+    {
+      "target": "UFL/FrontListPolynomial.lean",
+      "public": "project/UFL/FrontListPolynomial.lean",
+      "template": false,
+      "sha256": "354c4ccd1f5be9d38d2d5811fcf14b5f4e34fac808b32a958d14202cad3c6edd"
+    },
+    {
+      "target": "UFL/FrontListPrefix.lean",
+      "public": "project/UFL/FrontListPrefix.lean",
+      "template": false,
+      "sha256": "c354c65d508c3d6b05d2ef6e14a9f3a4c62e2c64a3f6219bb892f22228d4e61a"
+    },
+    {
+      "target": "UFL/FrontListPrepare.lean",
+      "public": "project/UFL/FrontListPrepare.lean",
+      "template": false,
+      "sha256": "8738af53381768261357b2fa92fc9316ad5e7218f4865682f156afb7213dcd63"
+    },
+    {
+      "target": "UFL/GreedyExec.lean",
+      "public": "project/UFL/GreedyExec.lean",
+      "template": false,
+      "sha256": "3f4d4a57a99fc73d21e2ea5889049c3ccf0d51425529b8f5f2139bd9052f1f1a"
+    },
+    {
+      "target": "UFL/GreedyRat.lean",
+      "public": "project/UFL/GreedyRat.lean",
+      "template": false,
+      "sha256": "70ff7fd6904b774c3bbd54bc1cc21f695e1f7112b5f87d25ed13faccc3899486"
+    },
+    {
+      "target": "UFL/Grid.lean",
+      "public": "project/UFL/Grid.lean",
+      "template": false,
+      "sha256": "2343d4665f36928bc4dde7d78b8d65426e6b2b8a5b623adc972e30bdacd16004"
+    },
+    {
+      "target": "UFL/GridRounding.lean",
+      "public": "project/UFL/GridRounding.lean.in",
+      "template": true,
+      "sha256": "81bf38704cefeaacbff3dac26ff4e7fe58a88cba7890b4cebeaefebf60379722"
+    },
+    {
+      "target": "UFL/GridTrajectory.lean",
+      "public": "project/UFL/GridTrajectory.lean.in",
+      "template": true,
+      "sha256": "d31473608939cc4f6fb5f248666b7ccabc2f5697b37402f9e8336a5f72735134"
+    },
+    {
+      "target": "UFL/InputEnvelope.lean",
+      "public": "project/UFL/InputEnvelope.lean",
+      "template": false,
+      "sha256": "9feef508eca637140769f317c68c413f0b406d4dbc2ec88466f9fb815ce10c8a"
+    },
+    {
+      "target": "UFL/JointStep.lean",
+      "public": "project/UFL/JointStep.lean.in",
+      "template": true,
+      "sha256": "40a2938b7d5762e7a9fcf084c5bb137abce549d3282b24aea25e9e9f79e94f68"
+    },
+    {
+      "target": "UFL/LPAssignment.lean",
+      "public": "project/UFL/LPAssignment.lean",
+      "template": false,
+      "sha256": "9b42118d396e59390998e21ef86521c688389096aa1dc2ad0075208b6ee93cec"
+    },
+    {
+      "target": "UFL/LPBridge.lean",
+      "public": "project/UFL/LPBridge.lean.in",
+      "template": true,
+      "sha256": "da0fdf5d830d7bea07762874636b03031dae60e23b02c8484f4c90901b37fd56"
+    },
+    {
+      "target": "UFL/LPDecoder.lean",
+      "public": "project/UFL/LPDecoder.lean.in",
+      "template": true,
+      "sha256": "0b383e664b3aa5bbaca8655f81b43b95c61541abe5c39685f195b6e580d481d8"
+    },
+    {
+      "target": "UFL/LPEncoding.lean",
+      "public": "project/UFL/LPEncoding.lean",
+      "template": false,
+      "sha256": "a8da17963e773b781168cf81dd11c2bcb66b5e35fa517ead636fa4098b403e86"
+    },
+    {
+      "target": "UFL/LPInterface.lean",
+      "public": "project/UFL/LPInterface.lean",
+      "template": false,
+      "sha256": "0978f6c309faee857c64b2a557eeaa083088813cc5c936727773ac3a69928f09"
+    },
+    {
+      "target": "UFL/LPMatrix.lean",
+      "public": "project/UFL/LPMatrix.lean",
+      "template": false,
+      "sha256": "aa1a8d4e02b11188091fd7d0cd67a635085f3c76c2caaf2276cffdd2a9a33114"
+    },
+    {
+      "target": "UFL/LPSize.lean",
+      "public": "project/UFL/LPSize.lean.in",
+      "template": true,
+      "sha256": "b3fe68cbf8ffee44cbbde3361fca4a25d851976a71d1a2e79c6b11f25c6394b7"
+    },
+    {
+      "target": "UFL/Ledger.lean",
+      "public": "project/UFL/Ledger.lean.in",
+      "template": true,
+      "sha256": "0974ddb5f156740e7639d7ea3ec9495ad2cbaa54a71c752fa3a4a48b8d72335b"
+    },
+    {
+      "target": "UFL/ListBitmap.lean",
+      "public": "project/UFL/ListBitmap.lean",
+      "template": false,
+      "sha256": "df054dcdc09fbbed3f759849f9674841f919d09069bf52d5cb882cfb29380ad4"
+    },
+    {
+      "target": "UFL/MaterializedFeed.lean",
+      "public": "project/UFL/MaterializedFeed.lean",
+      "template": false,
+      "sha256": "08a9fb62f8a3e4e9914a4486a2c79ae96c310eea2ba6cd7c437486dbafaa5ecd"
+    },
+    {
+      "target": "UFL/MeasuredEndpoint.lean",
+      "public": "project/UFL/MeasuredEndpoint.lean",
+      "template": false,
+      "sha256": "e7cc391b9d7e23306da7a718d2c137891a9995abc3e2fb4d6ae9c14f22ceb391"
+    },
+    {
+      "target": "UFL/MeasuredPolynomial.lean",
+      "public": "project/UFL/MeasuredPolynomial.lean",
+      "template": false,
+      "sha256": "a3fc81be750f491a0e4e3e19b33fcd47308782dd1ffbff99abd316891e45b9e2"
+    },
+    {
+      "target": "UFL/MeasuredProgram.lean",
+      "public": "project/UFL/MeasuredProgram.lean",
+      "template": false,
+      "sha256": "3494abcbbcda9a59e8b8fdbac1ab0414efeef2d908157acddbd53a2ace3a5172"
+    },
+    {
+      "target": "UFL/MetricFeatures.lean",
+      "public": "project/UFL/MetricFeatures.lean",
+      "template": false,
+      "sha256": "238203618d59d177377551df9894b775d4305fdfb4337f074f88b5432ca9d702"
+    },
+    {
+      "target": "UFL/Nearest.lean",
+      "public": "project/UFL/Nearest.lean.in",
+      "template": true,
+      "sha256": "e66d9fabfe41427f7a1e42856cf1ccb64b0a299d748030060f6da3b62db4259e"
+    },
+    {
+      "target": "UFL/NumericSchedule.lean",
+      "public": "project/UFL/NumericSchedule.lean.in",
+      "template": true,
+      "sha256": "121afda37f9e81cb2ff90d788461ae10a863fe0e6b4389504b938960ce41c2b8"
+    },
+    {
+      "target": "UFL/Opening.lean",
+      "public": "project/UFL/Opening.lean",
+      "template": false,
+      "sha256": "cfa9f75a8cf53b2b11a5dab08d5d60794ca4d0821237f4848a5abb1d2468d486"
+    },
+    {
+      "target": "UFL/OptimalEndpoint.lean",
+      "public": "project/UFL/OptimalEndpoint.lean",
+      "template": false,
+      "sha256": "5e3934c87981893384cad23eb81ac1608d613830747c951585d72802bc910760"
+    },
+    {
+      "target": "UFL/OuterActual.lean",
+      "public": "project/UFL/OuterActual.lean",
+      "template": false,
+      "sha256": "28465418f7e5ce3dce0c9dda886a898a507a0d41b442c9181d1f39266d8a3a2e"
+    },
+    {
+      "target": "UFL/OuterActualProgram.lean",
+      "public": "project/UFL/OuterActualProgram.lean",
+      "template": false,
+      "sha256": "5e80844d7c33f57bbc614d27ff8cf859c0e4ccb6a8a3d5637332dad1ae4d1e38"
+    },
+    {
+      "target": "UFL/OuterAssembly.lean",
+      "public": "project/UFL/OuterAssembly.lean",
+      "template": false,
+      "sha256": "af53514643baec53a161aadaa15dd62cbe815034ae3a148e9d43999c352cade7"
+    },
+    {
+      "target": "UFL/OuterBitmap.lean",
+      "public": "project/UFL/OuterBitmap.lean",
+      "template": false,
+      "sha256": "bee0e1ecdf763c41604bf76d4d961d8b3714398ac5f93ae66bda6b40fdf775ef"
+    },
+    {
+      "target": "UFL/OuterBitmapAgreement.lean",
+      "public": "project/UFL/OuterBitmapAgreement.lean",
+      "template": false,
+      "sha256": "932d4e1c3eb75880cb612e2294c0c6d17e5136d8d00da9eefff9d32dee0cc61a"
+    },
+    {
+      "target": "UFL/OuterBitmapPipeline.lean",
+      "public": "project/UFL/OuterBitmapPipeline.lean.in",
+      "template": true,
+      "sha256": "eeb90765e56da58eb91027152d586e363ac09ea5c28767f24d2ed937303a2e98"
+    },
+    {
+      "target": "UFL/OuterBitmapTerminal.lean",
+      "public": "project/UFL/OuterBitmapTerminal.lean",
+      "template": false,
+      "sha256": "5a134f90cdb9f5f24ce9e394f75b87de7174e04ee421bbaad3d4da97739d1c0a"
+    },
+    {
+      "target": "UFL/OuterChoice.lean",
+      "public": "project/UFL/OuterChoice.lean",
+      "template": false,
+      "sha256": "2745c946f144fc06e4c3184140d39d040185d021785d4eb0b401bee98c8a5e13"
+    },
+    {
+      "target": "UFL/OuterCost.lean",
+      "public": "project/UFL/OuterCost.lean",
+      "template": false,
+      "sha256": "efa5dcfe7c6189bc02a741cd39af78cd5aea9b6cc7c5abd346461dbc211cc513"
+    },
+    {
+      "target": "UFL/OuterEnumerate.lean",
+      "public": "project/UFL/OuterEnumerate.lean",
+      "template": false,
+      "sha256": "8e996e6939071d84f566960192a9463560a2bb0093415ea91436d5742a3a5016"
+    },
+    {
+      "target": "UFL/OuterFormulas.lean",
+      "public": "project/UFL/OuterFormulas.lean",
+      "template": false,
+      "sha256": "416332fcf59ce869a7ace45a742377d8c2c800bcf4858bc266da8321ff15f67d"
+    },
+    {
+      "target": "UFL/OuterGreedy.lean",
+      "public": "project/UFL/OuterGreedy.lean",
+      "template": false,
+      "sha256": "56f539764e0e54fad08055b9d222267c4c3b88ccaba69bbd8fae8d31092447d0"
+    },
+    {
+      "target": "UFL/OuterPolynomial.lean",
+      "public": "project/UFL/OuterPolynomial.lean",
+      "template": false,
+      "sha256": "8b1b0d5aacb5965d5d5170aaf9a2115dd698c49df5dac212ef213abc60fa2389"
+    },
+    {
+      "target": "UFL/OuterPrice.lean",
+      "public": "project/UFL/OuterPrice.lean",
+      "template": false,
+      "sha256": "aafece94e3abcb1f172f411a9286f74b994731b276b1f2351427c052e4542e87"
+    },
+    {
+      "target": "UFL/OuterScan.lean",
+      "public": "project/UFL/OuterScan.lean",
+      "template": false,
+      "sha256": "d448ab537ac58e130ac6f81f4e060307ccb02ce0257fc3958d23aa888daf2d10"
+    },
+    {
+      "target": "UFL/OuterSetSlots.lean",
+      "public": "project/UFL/OuterSetSlots.lean.in",
+      "template": true,
+      "sha256": "06359cde4c531cb9ea3712b2aafe1ec79abf5f121939508a23f9ec71d62493e7"
+    },
+    {
+      "target": "UFL/OuterShared.lean",
+      "public": "project/UFL/OuterShared.lean",
+      "template": false,
+      "sha256": "4431c8e69ac42e4f2b29b0d9bc7b5e43961ee1050c000d5841d2926acbda9f7c"
+    },
+    {
+      "target": "UFL/OuterTerminal.lean",
+      "public": "project/UFL/OuterTerminal.lean.in",
+      "template": true,
+      "sha256": "4e752ecb38b7053face593a1f81d255d1890dc891ce0f3ebdef53452b05521fc"
+    },
+    {
+      "target": "UFL/OuterUniformTransfer.lean",
+      "public": "project/UFL/OuterUniformTransfer.lean",
+      "template": false,
+      "sha256": "f060fb48fe901b2789ef9f593ac938d4f8e50ed93ca9f61f7f24974c8ad46a58"
+    },
+    {
+      "target": "UFL/OuterWord.lean",
+      "public": "project/UFL/OuterWord.lean",
+      "template": false,
+      "sha256": "8b5386ad0651b99e672e1aba287734e4b8c186c190a625ac18afa52e22c71376"
+    },
+    {
+      "target": "UFL/PhaseSupplier.lean",
+      "public": "project/UFL/PhaseSupplier.lean",
+      "template": false,
+      "sha256": "cf20b7df41a22cf6496de9c09cfe6578f54668a2d196c852785728e522df28cf"
+    },
+    {
+      "target": "UFL/PhysicalAugment.lean",
+      "public": "project/UFL/PhysicalAugment.lean",
+      "template": false,
+      "sha256": "e4f673d7f538965c1cc89252b8e8f6d1360dcce5d349f787f1f19b8769d42052"
+    },
+    {
+      "target": "UFL/PhysicalCollections.lean",
+      "public": "project/UFL/PhysicalCollections.lean",
+      "template": false,
+      "sha256": "aafb26f05b20bdd7f85f467658b5c1401ac2765e075f7ba8ea6b1b1fbf93bb05"
+    },
+    {
+      "target": "UFL/PhysicalColumn.lean",
+      "public": "project/UFL/PhysicalColumn.lean",
+      "template": false,
+      "sha256": "d539f762c75159ea2f94d43742d00cf56a8c59156bf8478be552a194ca82e0f4"
+    },
+    {
+      "target": "UFL/PhysicalFees.lean",
+      "public": "project/UFL/PhysicalFees.lean.in",
+      "template": true,
+      "sha256": "189b2f52f31aef9580da0d68bcbad483f9a88daaef87d08be39a2962cfff1cd1"
+    },
+    {
+      "target": "UFL/PhysicalOperands.lean",
+      "public": "project/UFL/PhysicalOperands.lean",
+      "template": false,
+      "sha256": "7515f6ec76ae8b52f28f7b6b6a5ec685678bcdb05bb8a4ba6371c0865274a4e9"
+    },
+    {
+      "target": "UFL/PhysicalStep.lean",
+      "public": "project/UFL/PhysicalStep.lean.in",
+      "template": true,
+      "sha256": "74419c125a13ff12b4f66a6fa21d97346a87abe0679689de4c43a2fc487caffb"
+    },
+    {
+      "target": "UFL/PhysicalStoreBound.lean",
+      "public": "project/UFL/PhysicalStoreBound.lean",
+      "template": false,
+      "sha256": "f28e803c4fdfcd6ed010a3bdcdc7fbd4e1ccfd8efc0f69c336a4a42ad2e2264d"
+    },
+    {
+      "target": "UFL/PipelineActive.lean",
+      "public": "project/UFL/PipelineActive.lean",
+      "template": false,
+      "sha256": "930404b2b691fc867d0738b51bfddac7387a68b995bc47471a0691018c2b46b8"
+    },
+    {
+      "target": "UFL/PipelineCandidate.lean",
+      "public": "project/UFL/PipelineCandidate.lean",
+      "template": false,
+      "sha256": "6e4053d6a8b4bc765b14e128552a44d30e787607f1de323af710d0f5ff30d2fe"
+    },
+    {
+      "target": "UFL/PipelineMeter.lean",
+      "public": "project/UFL/PipelineMeter.lean",
+      "template": false,
+      "sha256": "3f6644849b4ccca7df8f80ed7c9bc9b468ba1d646ab8d4934e6be981dcedc479"
+    },
+    {
+      "target": "UFL/PipelinePacking.lean",
+      "public": "project/UFL/PipelinePacking.lean",
+      "template": false,
+      "sha256": "d150f199b66c0eb043462cbba798d9787a11c5b8a3b3480f5d92e732e0fb4bc4"
+    },
+    {
+      "target": "UFL/PolynomialEnvelope.lean",
+      "public": "project/UFL/PolynomialEnvelope.lean",
+      "template": false,
+      "sha256": "220eaae7ee297afbd760ff601455d4d412a8ef9680885dcfc94136c6f8cbc6ca"
+    },
+    {
+      "target": "UFL/Precision.lean",
+      "public": "project/UFL/Precision.lean.in",
+      "template": true,
+      "sha256": "5931a7df70e763c6b2fe4c241e8ae02c9caaebd3ac80332cb46eb91a80be091d",
+      "upstream_lines_from": "{{dependency_root}}/Combinatorics/KMedian/Analysis/TaylorExpansion.lean"
+    },
+    {
+      "target": "UFL/PrepParams.lean",
+      "public": "project/UFL/PrepParams.lean",
+      "template": false,
+      "sha256": "b74793a9b06d6f243f46615bc54307d17f8b2ef2107c3e15b57a9940729d0fd5"
+    },
+    {
+      "target": "UFL/Prepare.lean",
+      "public": "project/UFL/Prepare.lean",
+      "template": false,
+      "sha256": "fab3913b160838635282cd6b210fddae7cb6ea88f737de68a643365692a1ff04"
+    },
+    {
+      "target": "UFL/PreparedSlotRows.lean",
+      "public": "project/UFL/PreparedSlotRows.lean",
+      "template": false,
+      "sha256": "dd45cc6ecca7fc6a2563e4fa5221a6dcfdec72db2393681fe52f1d4557eabc39"
+    },
+    {
+      "target": "UFL/PreparingBitPolynomial.lean",
+      "public": "project/UFL/PreparingBitPolynomial.lean",
+      "template": false,
+      "sha256": "f4fdc3179e0754205918dbff9ea328096e9c3b0d86e1adb19677d83b106394fa"
+    },
+    {
+      "target": "UFL/PreparingMeter.lean",
+      "public": "project/UFL/PreparingMeter.lean",
+      "template": false,
+      "sha256": "7369adb7e40080b78e169236dd3b6b327f5c69bb1f78c227ab2b32d13e31145f"
+    },
+    {
+      "target": "UFL/ProgramClock.lean",
+      "public": "project/UFL/ProgramClock.lean.in",
+      "template": true,
+      "sha256": "4df6a33741cf818fa91b5ed8ab4de01a0181147858319938e69b9266e183af31"
+    },
+    {
+      "target": "UFL/ProgramGeometry.lean",
+      "public": "project/UFL/ProgramGeometry.lean.in",
+      "template": true,
+      "sha256": "7d3c8934e3e57220c4f98a8a9ca4777c5a1cc580880438fbbf2a544833a2912e"
+    },
+    {
+      "target": "UFL/ProgramGlobal.lean",
+      "public": "project/UFL/ProgramGlobal.lean.in",
+      "template": true,
+      "sha256": "22260f807d7dcbf57b5ffe326a91526b6371fb1936cdb0f4886bb57654cc3c84"
+    },
+    {
+      "target": "UFL/ProgramPath.lean",
+      "public": "project/UFL/ProgramPath.lean.in",
+      "template": true,
+      "sha256": "dd21ca07ccb3b43d19697bc3a6ebd4c765b285ac72f051edcbf0339e1b977729"
+    },
+    {
+      "target": "UFL/ProgramStep.lean",
+      "public": "project/UFL/ProgramStep.lean.in",
+      "template": true,
+      "sha256": "4eb3321805bc674a52279b11d9d186a467da98de49dd6b69dc396400a77144f8"
+    },
+    {
+      "target": "UFL/ProxyDeviation.lean",
+      "public": "project/UFL/ProxyDeviation.lean.in",
+      "template": true,
+      "sha256": "f0661f5c28b034f166cc8d0972f7600e7fdf665b71d0c9de7264c164e0d7bf90"
+    },
+    {
+      "target": "UFL/RatHeight.lean",
+      "public": "project/UFL/RatHeight.lean",
+      "template": false,
+      "sha256": "3a78729d4117c90bb2723dade32abee3b8967e52d5f0d6aed86ff26c9c27f4fb"
+    },
+    {
+      "target": "UFL/RationalGraph.lean",
+      "public": "project/UFL/RationalGraph.lean.in",
+      "template": true,
+      "sha256": "834ab4a41aeebf41c0e1051ec47af8982f30ce3132103f1b40687c08bd3ba429"
+    },
+    {
+      "target": "UFL/RationalPrimitives.lean",
+      "public": "project/UFL/RationalPrimitives.lean",
+      "template": false,
+      "sha256": "8013dcefbc69be44330cafec68cc783be3d28b8fe23b8b6e89dfae40e657da7b"
+    },
+    {
+      "target": "UFL/RationalProblem.lean",
+      "public": "project/UFL/RationalProblem.lean",
+      "template": false,
+      "sha256": "fbf2669ab2bc4bf27935ae1a1e93d71ac55470f86fa4d818ea09d785af2b036e"
+    },
+    {
+      "target": "UFL/RationalRun.lean",
+      "public": "project/UFL/RationalRun.lean.in",
+      "template": true,
+      "sha256": "6f1f7220c8e0c37e8a4ba33ddb7ec6bd7b616d988af6c597f26b799a357fa96e"
+    },
+    {
+      "target": "UFL/RationalSetupCost.lean",
+      "public": "project/UFL/RationalSetupCost.lean",
+      "template": false,
+      "sha256": "09f8f9c450098b058f413c222d3327434c2c1bbbc5d03a8e31712a953e14e97f"
+    },
+    {
+      "target": "UFL/RationalStorage.lean",
+      "public": "project/UFL/RationalStorage.lean",
+      "template": false,
+      "sha256": "dc7cc760a85fd3050eef8d18e45d646305be92366e93b42a125975775c37f9d1"
+    },
+    {
+      "target": "UFL/RationalTreeCost.lean",
+      "public": "project/UFL/RationalTreeCost.lean",
+      "template": false,
+      "sha256": "4624c220b850e7c19a292c6e09d5455b39c6843d847756fadd982b3ad88d4dba"
+    },
+    {
+      "target": "UFL/RationalWork.lean",
+      "public": "project/UFL/RationalWork.lean",
+      "template": false,
+      "sha256": "d67d9e754ebe9568f27f74f57c0f8c8a3c427c8103ab653234a6f93850341d1e"
+    },
+    {
+      "target": "UFL/RawAlgorithm.lean",
+      "public": "project/UFL/RawAlgorithm.lean",
+      "template": false,
+      "sha256": "098679c0d7bc30819d5bf7a40ebc33593fb9c00a847da33dd96ed4a1b1877899"
+    },
+    {
+      "target": "UFL/RawBinaryProbe.lean",
+      "public": "project/UFL/RawBinaryProbe.lean",
+      "template": false,
+      "sha256": "06d893067b57a09240542374126d3c7ddddabd2c87ecd5d57fec4b523f5aa30f"
+    },
+    {
+      "target": "UFL/RawRecord.lean",
+      "public": "project/UFL/RawRecord.lean",
+      "template": false,
+      "sha256": "129c4e8dba1b1ded86151a49b5f266ffa524ec5ba902e965e3b74a9f72f5ebdb"
+    },
+    {
+      "target": "UFL/RawRoundCost.lean",
+      "public": "project/UFL/RawRoundCost.lean",
+      "template": false,
+      "sha256": "9e5698b4842497cbe3c4d03d8804c74cb1ddc189df621511d51bbf728edf98ee"
+    },
+    {
+      "target": "UFL/RawValidity.lean",
+      "public": "project/UFL/RawValidity.lean.in",
+      "template": true,
+      "sha256": "f7dfe11cd4ca3730436957eff8704c18fd27a7ab27d4382e8b7e252034a78a0e"
+    },
+    {
+      "target": "UFL/RealizedEnvelope.lean",
+      "public": "project/UFL/RealizedEnvelope.lean",
+      "template": false,
+      "sha256": "1499e24d2f3e90f4df3369262afb573e91af9c618d041608a7b7c3be142f54a0"
+    },
+    {
+      "target": "UFL/RealizedRounding.lean",
+      "public": "project/UFL/RealizedRounding.lean",
+      "template": false,
+      "sha256": "c0723e03583f6c07fd1abc64a9d851eb93dc9f36e57e6b842aa7b7af01c688c6"
+    },
+    {
+      "target": "UFL/RegretBinaryExpr.lean",
+      "public": "project/UFL/RegretBinaryExpr.lean",
+      "template": false,
+      "sha256": "bec28620c713a39d43c72aba6e9e321964afe051309ab28363fa0175bc53ca6b"
+    },
+    {
+      "target": "UFL/RegretBinaryFinal.lean",
+      "public": "project/UFL/RegretBinaryFinal.lean",
+      "template": false,
+      "sha256": "abd3a662531558ee3248f952746578671cb0ee2a48c724f9d228f3784c5c19c5"
+    },
+    {
+      "target": "UFL/RegretBinaryMax.lean",
+      "public": "project/UFL/RegretBinaryMax.lean",
+      "template": false,
+      "sha256": "96acc19af09d04bf94e2fe4c1f73682a8a0b759ba351eaf0781029ac9bba2f02"
+    },
+    {
+      "target": "UFL/RegretBinaryNat.lean",
+      "public": "project/UFL/RegretBinaryNat.lean",
+      "template": false,
+      "sha256": "2d9cbf212690a2b3f586c9ca9a0d5d6bfebe52ebff8b8b4e92cd60b1df073ea9"
+    },
+    {
+      "target": "UFL/RegretBinaryRun.lean",
+      "public": "project/UFL/RegretBinaryRun.lean",
+      "template": false,
+      "sha256": "b5ee9484cd4c31247e4270564d094d4c1b31145954056ecd472572ec87fdaaa7"
+    },
+    {
+      "target": "UFL/RegretBinarySolve.lean",
+      "public": "project/UFL/RegretBinarySolve.lean",
+      "template": false,
+      "sha256": "9f0c424fe67198299e30fdc595a0b43c4738710ca8a3bb573c3ac93457ef11bb"
+    },
+    {
+      "target": "UFL/RegretBinaryStage.lean",
+      "public": "project/UFL/RegretBinaryStage.lean",
+      "template": false,
+      "sha256": "75f73d38eb1e466809ffe34d94390ce6e1a04ca9d0fcf1434e5d005e77150fe2"
+    },
+    {
+      "target": "UFL/RegretBudget.lean",
+      "public": "project/UFL/RegretBudget.lean",
+      "template": false,
+      "sha256": "f3f7b4ed4747ef5d5ea7978cd5fb035613373ff7163748d5fd9e580cb5925022"
+    },
+    {
+      "target": "UFL/RegretCompare.lean",
+      "public": "project/UFL/RegretCompare.lean",
+      "template": false,
+      "sha256": "97f8f8b32306ddc2b0d7cb7b062d8258281a5618878c0c7545ada80450f85050"
+    },
+    {
+      "target": "UFL/RegretEnergy.lean",
+      "public": "project/UFL/RegretEnergy.lean",
+      "template": false,
+      "sha256": "305eb5244c1942655f893eafad550ecccfb2fad1b897acb17c2d911cd45a6f77"
+    },
+    {
+      "target": "UFL/RegretFinish.lean",
+      "public": "project/UFL/RegretFinish.lean",
+      "template": false,
+      "sha256": "0316aa0a612c3fe2d88751ec9d1a05d7fa415491ec6e52d412db128f62da61f6"
+    },
+    {
+      "target": "UFL/RegretHeight.lean",
+      "public": "project/UFL/RegretHeight.lean",
+      "template": false,
+      "sha256": "64dfafbd2e8863409118f0667b7a52d4b13366481220eea37ed532ecdb433c21"
+    },
+    {
+      "target": "UFL/RegretInput.lean",
+      "public": "project/UFL/RegretInput.lean",
+      "template": false,
+      "sha256": "baedbfa283ba310ec9e80c924696bbba7838a9e59f3d9d4a503f6945b9be1d0d"
+    },
+    {
+      "target": "UFL/RegretOracle.lean",
+      "public": "project/UFL/RegretOracle.lean",
+      "template": false,
+      "sha256": "782159c128da47437535aba5a1ca34bca1ebf5d38bb087f8f3440289e836f46b"
+    },
+    {
+      "target": "UFL/RegretPortBank.lean",
+      "public": "project/UFL/RegretPortBank.lean",
+      "template": false,
+      "sha256": "7f44dc0e5c6351b0abb2aa0acee3171ac03760f47885a1b304229f839356e9a5"
+    },
+    {
+      "target": "UFL/RegretPorts.lean",
+      "public": "project/UFL/RegretPorts.lean",
+      "template": false,
+      "sha256": "2f976c9f8cf584615150b96ffbd3b1048fb5e1871680f7a43fec55d97fd5a31c"
+    },
+    {
+      "target": "UFL/RegretProgram.lean",
+      "public": "project/UFL/RegretProgram.lean",
+      "template": false,
+      "sha256": "5a4ad5d9edf23ba4844bbc4e87e45f924c2ab887c0a984d9cd0bf1212158a301"
+    },
+    {
+      "target": "UFL/RegretScan.lean",
+      "public": "project/UFL/RegretScan.lean",
+      "template": false,
+      "sha256": "6c15498ed1ebc3d60e4b5b534860d638ccaaffe268b4de0481836e6c577806b6"
+    },
+    {
+      "target": "UFL/RegretSmoke.lean",
+      "public": "project/UFL/RegretSmoke.lean",
+      "template": false,
+      "sha256": "76985b21c659974e98587e625ced49033ae56b2d6815b212eb415d3861b2a562"
+    },
+    {
+      "target": "UFL/RegretWork.lean",
+      "public": "project/UFL/RegretWork.lean",
+      "template": false,
+      "sha256": "da5124a8aaa346f7a969026c27b5ac1d91f1a4d3687544f67e1cd3b2f558f558"
+    },
+    {
+      "target": "UFL/RowMoments.lean",
+      "public": "project/UFL/RowMoments.lean",
+      "template": false,
+      "sha256": "caae27331fd761f85b45dbc122a2dc6914e2cb43fa48915932474e73a4689fe1"
+    },
+    {
+      "target": "UFL/RunAccuracy.lean",
+      "public": "project/UFL/RunAccuracy.lean.in",
+      "template": true,
+      "sha256": "b6f34faa8cca29e8c10e5960eb64d0bbdfa6b214da3f785624534209de1678a9"
+    },
+    {
+      "target": "UFL/RunBitBudget.lean",
+      "public": "project/UFL/RunBitBudget.lean",
+      "template": false,
+      "sha256": "23b0d4a255dec4f4e60ee0d3b86276c5db8d0af92aaa326bb668eb17eafb8eae"
+    },
+    {
+      "target": "UFL/RunBounds.lean",
+      "public": "project/UFL/RunBounds.lean.in",
+      "template": true,
+      "sha256": "ba840a8a9e027c4766dd28c8629c78a086a2a49df39ddc1d85d2e485d0dd68a2"
+    },
+    {
+      "target": "UFL/RunBudget.lean",
+      "public": "project/UFL/RunBudget.lean",
+      "template": false,
+      "sha256": "9306fcf8c7e1b4f8c83c2d2f0a39fdec2d938348904e96ac0caf68f61e7a2ac7"
+    },
+    {
+      "target": "UFL/RunCache.lean",
+      "public": "project/UFL/RunCache.lean.in",
+      "template": true,
+      "sha256": "afa51dac8a79d895dd38ae87cbe22873ebfbc9dd0fda3f01cc385e96c1132bb0"
+    },
+    {
+      "target": "UFL/RunCost.lean",
+      "public": "project/UFL/RunCost.lean.in",
+      "template": true,
+      "sha256": "1b9a0dadb0a544942fbaabf431a07b077bdbb2832c2c7819efd4f8d4f1c3af4a"
+    },
+    {
+      "target": "UFL/RunCounts.lean",
+      "public": "project/UFL/RunCounts.lean",
+      "template": false,
+      "sha256": "cfe15401db9e748ccfd0f1ca78cc06a01f1ca47fa36be8c4568bb9265a4b81b6"
+    },
+    {
+      "target": "UFL/RunHeights.lean",
+      "public": "project/UFL/RunHeights.lean",
+      "template": false,
+      "sha256": "8ecdb4e78a83c25eee8febd12c91e5f1c39dbe2a1db44239be498df29a6c67bb"
+    },
+    {
+      "target": "UFL/RunPath.lean",
+      "public": "project/UFL/RunPath.lean.in",
+      "template": true,
+      "sha256": "391b77633445dc8e5943916c64025e2534b4fd5ec96d4923d001c7981b3b5007"
+    },
+    {
+      "target": "UFL/RunState.lean",
+      "public": "project/UFL/RunState.lean.in",
+      "template": true,
+      "sha256": "b719d14a91232c31331e67a217d1715d35eedc788bac7c02c3342b5d084fbf4d"
+    },
+    {
+      "target": "UFL/RunTypes.lean",
+      "public": "project/UFL/RunTypes.lean.in",
+      "template": true,
+      "sha256": "37d5a6a270a570ab0f46bd02519a448f7e59f2846b6c098d71a2edd8d8c86573"
+    },
+    {
+      "target": "UFL/Scalar.lean",
+      "public": "project/UFL/Scalar.lean",
+      "template": false,
+      "sha256": "c35dac2dbd8a60b182473409824ed3d69850506bba91f6c80bfbe85d2bfbf62a"
+    },
+    {
+      "target": "UFL/ScalarProgram.lean",
+      "public": "project/UFL/ScalarProgram.lean",
+      "template": false,
+      "sha256": "440674cb288911dba5b7b32cf829b70f687e23fdc6c57bd36eb2cee801460059"
+    },
+    {
+      "target": "UFL/ScaleGrid.lean",
+      "public": "project/UFL/ScaleGrid.lean",
+      "template": false,
+      "sha256": "94d82aed6dba167159f461d3df80a714c4eb3d831c0560291c4cab78de55a9b6"
+    },
+    {
+      "target": "UFL/ScheduleExample.lean",
+      "public": "project/UFL/ScheduleExample.lean",
+      "template": false,
+      "sha256": "1ca9d52c7ab3328a0f7a7b14dcc415f2a147166b39c4f3be254da08a7fad362c"
+    },
+    {
+      "target": "UFL/ScheduleIndex.lean",
+      "public": "project/UFL/ScheduleIndex.lean",
+      "template": false,
+      "sha256": "eba37c952f2b14850627c2f4cd204d6cd2011c2737bbab6acefe17154a3327c2"
+    },
+    {
+      "target": "UFL/ScheduleReal.lean",
+      "public": "project/UFL/ScheduleReal.lean",
+      "template": false,
+      "sha256": "b76033fc3c217745b19765b2a4a1072b2003ddd0350f9a7fee007770e1520f82"
+    },
+    {
+      "target": "UFL/ScoreBits.lean",
+      "public": "project/UFL/ScoreBits.lean",
+      "template": false,
+      "sha256": "9a523d3227828e9a02cc6509b8248c608877d0945a43b90237ab7561f5373c81"
+    },
+    {
+      "target": "UFL/ScoreOperands.lean",
+      "public": "project/UFL/ScoreOperands.lean",
+      "template": false,
+      "sha256": "aa4646aee915552fad8290eed2599e7a127cb52cfc1a37d9ea7e6432c766e704"
+    },
+    {
+      "target": "UFL/ScoreTape.lean",
+      "public": "project/UFL/ScoreTape.lean",
+      "template": false,
+      "sha256": "492f78c8d8826e2f3aff01be3da1defba996d94bd5298c7cef51ab2bcc264123"
+    },
+    {
+      "target": "UFL/ScoreWork.lean",
+      "public": "project/UFL/ScoreWork.lean",
+      "template": false,
+      "sha256": "e41e361344afad6b55ee8af840a326a034411ed0c60a3f4c59d6ef1bb4483b20"
+    },
+    {
+      "target": "UFL/SetGreedy.lean",
+      "public": "project/UFL/SetGreedy.lean",
+      "template": false,
+      "sha256": "1300dc7203db1aa830d94604c83a0b7ea54adbf5c961b7ec5771aea08a0f5a05"
+    },
+    {
+      "target": "UFL/SignedBinary.lean",
+      "public": "project/UFL/SignedBinary.lean",
+      "template": false,
+      "sha256": "1f3e13b94a0fdb7d2288690728504c660e3da509f0886e7e0ec5dde3cd2ae4d7"
+    },
+    {
+      "target": "UFL/SlotBitmap.lean",
+      "public": "project/UFL/SlotBitmap.lean",
+      "template": false,
+      "sha256": "4f311a13429ed9f5eb47d4f2985199635da247b25f8aa1a87a74d8dda96322d1"
+    },
+    {
+      "target": "UFL/SlotKernels.lean",
+      "public": "project/UFL/SlotKernels.lean",
+      "template": false,
+      "sha256": "6fe75993f9c8e6ed55d95b49809b695f3428e7f080bd1b49959e2d6a809985f0"
+    },
+    {
+      "target": "UFL/StageBudget.lean",
+      "public": "project/UFL/StageBudget.lean",
+      "template": false,
+      "sha256": "0764f99ac6fe7bf4078f6c0466c729120f4dc0a5d7bd9c54d3a02ce9599ff197"
+    },
+    {
+      "target": "UFL/StepCounts.lean",
+      "public": "project/UFL/StepCounts.lean",
+      "template": false,
+      "sha256": "d128729fffe6e675de4ffa506986465d44a1504cdc1e2034bde85979457c9eae"
+    },
+    {
+      "target": "UFL/StreamSolver.lean",
+      "public": "project/UFL/StreamSolver.lean",
+      "template": false,
+      "sha256": "684a77884cb32c7269b288479ff61771a9d0823b774111fc373982523e2058a3"
+    },
+    {
+      "target": "UFL/SupportedCopy.lean",
+      "public": "project/UFL/SupportedCopy.lean.in",
+      "template": true,
+      "sha256": "00b9848a87f4b469082e5671387227c7b6b20fc2fc2b6dec97d771b5d4bd5cd5"
+    },
+    {
+      "target": "UFL/TableDecode.lean",
+      "public": "project/UFL/TableDecode.lean",
+      "template": false,
+      "sha256": "5242678770aa7ee1a888db971c4388bd099656d1d53d59ea98a5438b54b03e79"
+    },
+    {
+      "target": "UFL/TableStream.lean",
+      "public": "project/UFL/TableStream.lean.in",
+      "template": true,
+      "sha256": "84e324001cf56fc5d95f7d97dd4240a0704a725a3e5a586f9af2c1254dfe4c5e"
+    },
+    {
+      "target": "UFL/TapePivots.lean",
+      "public": "project/UFL/TapePivots.lean",
+      "template": false,
+      "sha256": "39c0b4f9112a9cdadb16da8ab6f31d9b7495a579fc079470ab7a318655bb056d"
+    },
+    {
+      "target": "UFL/TapeReads.lean",
+      "public": "project/UFL/TapeReads.lean",
+      "template": false,
+      "sha256": "2c40d36bfa8353802d3b72d6da3e6e7462a56b4d398a56f9728c4ced8ce0aefe"
+    },
+    {
+      "target": "UFL/TapedBits.lean",
+      "public": "project/UFL/TapedBits.lean",
+      "template": false,
+      "sha256": "9777b09977bbd18f078ef0da1ca456dd61b46a11e263c3fc2422abb939f1f323"
+    },
+    {
+      "target": "UFL/TapedChooser.lean",
+      "public": "project/UFL/TapedChooser.lean",
+      "template": false,
+      "sha256": "892fa4d3c49580daf404977ac7ff8a3e79c1bf5c5a71c5dbeb671d1c7c35333b"
+    },
+    {
+      "target": "UFL/TaperBits.lean",
+      "public": "project/UFL/TaperBits.lean",
+      "template": false,
+      "sha256": "4f5fceb8fb354ae14d86641ada78aafc33321e90781b3d5095c7efa366c310a5"
+    },
+    {
+      "target": "UFL/TaperHeight.lean",
+      "public": "project/UFL/TaperHeight.lean.in",
+      "template": true,
+      "sha256": "771dc157b30b02b254a059fc0951f86e1ae347f93e3a2284099e4e814dbeac56"
+    },
+    {
+      "target": "UFL/TaperProgram.lean",
+      "public": "project/UFL/TaperProgram.lean.in",
+      "template": true,
+      "sha256": "5235568aadabe195e1fb399f281d85a36e0d9c04ac4559b61278180b882f916a"
+    },
+    {
+      "target": "UFL/TaperScan.lean",
+      "public": "project/UFL/TaperScan.lean.in",
+      "template": true,
+      "sha256": "9f47e4e8a6d49eaff4e953e9f21d4dfbdb2e2931144ee549500d3d3b1ae98512",
+      "upstream_lines_from": "{{dependency_root}}/Combinatorics/KMedian/Rounding/RationalTaperData.lean"
+    },
+    {
+      "target": "UFL/Terminal.lean",
+      "public": "project/UFL/Terminal.lean.in",
+      "template": true,
+      "sha256": "18cb65d5ae1628d6eb967501b8f229b8f27242a19e23357825e13cfc115a93d2"
+    },
+    {
+      "target": "UFL/TerminalMeter.lean",
+      "public": "project/UFL/TerminalMeter.lean.in",
+      "template": true,
+      "sha256": "a80c2d2883d7a51661689b973a390e78c07a5cfdad5f5ebd7969b20d19b826d8"
+    },
+    {
+      "target": "UFL/TerminalSeedCertificate.lean",
+      "public": "project/UFL/TerminalSeedCertificate.lean",
+      "template": false,
+      "sha256": "9a0fbbaa042c7489479d254ed27f7e4f27f441af89d5a057a7e87fc9c36cf609"
+    },
+    {
+      "target": "UFL/UniformBudget.lean",
+      "public": "project/UFL/UniformBudget.lean",
+      "template": false,
+      "sha256": "ca9d0ce5492d8ca24b3cbbc126a19258faa7d1d96e81f570a96f12ebd743c523"
+    },
+    {
+      "target": "UFL/WordAddresses.lean",
+      "public": "project/UFL/WordAddresses.lean",
+      "template": false,
+      "sha256": "ea8c16a6557c593fec51ed8e7ba7a376cdd72e46fe2d9d77c1b05dfa647f31d8"
+    },
+    {
+      "target": "UFL/WordEnvelope.lean",
+      "public": "project/UFL/WordEnvelope.lean",
+      "template": false,
+      "sha256": "08c8c5061cbbee15ceb349cbb665850fa5834b5b8ed3605ed84edf0ff7ce3679"
+    },
+    {
+      "target": "UFL/WordStore.lean",
+      "public": "project/UFL/WordStore.lean",
+      "template": false,
+      "sha256": "7b0eb63ba779a26651b1be96c2f7fe5227097dd2b07039e91c625fa5054113b2"
+    },
+    {
+      "target": "UFL/WordTrace.lean",
+      "public": "project/UFL/WordTrace.lean",
+      "template": false,
+      "sha256": "72698cc65031e04dc482ffc9cc35d7799a27cd6fb82011a8ea885bc328050d69"
+    },
+    {
+      "target": "UFL/WorkComposition.lean",
+      "public": "project/UFL/WorkComposition.lean",
+      "template": false,
+      "sha256": "87ab894747f032151223c7a4e504f8a9dc68ed70d20ed112ab3dd6ac1e09051c"
+    },
+    {
+      "target": "lake-manifest.json",
+      "public": "project/lake-manifest.json",
+      "template": false,
+      "sha256": "a50e486550138b89bfc1fdf084a8d968a538171f63caa26d7bdc83cf37edcd57"
+    },
+    {
+      "target": "lakefile.toml",
+      "public": "project/lakefile.toml.in",
+      "template": true,
+      "sha256": "55db2c64f3c9a5060196f8aa3fe3ae0fb0342773150eb00a191513081b5c51ed"
+    },
+    {
+      "target": "lean-toolchain",
+      "public": "project/lean-toolchain",
+      "template": false,
+      "sha256": "d5edba4e4b8faad9c1baeadb265716d20d03be4d1a2647dc5e35b0c0325bea7b"
+    },
+    {
+      "target": "review/run_cache_smoke.lean",
+      "public": "project/review/run_cache_smoke.lean",
+      "template": false,
+      "sha256": "a869c208217d4c353661f2677cf0255dc65d1fa70a4857ea0aec8bcc40d6d01d"
+    },
+    {
+      "target": "verification/axioms.txt",
+      "public": "project/verification/axioms.txt.in",
+      "template": true,
+      "sha256": "1b742437666f59d0166712491722b4f81dae16ff1c235247db15abe85e845096"
+    },
+    {
+      "target": "verification/leanchecker/UFL.BinaryInput.json",
+      "public": "project/verification/leanchecker/UFL.BinaryInput.json",
+      "template": false,
+      "sha256": "08a8ec9575e744d321a2aaf879863c0060d9b676500b3f6a7c2b91c785550faf"
+    },
+    {
+      "target": "verification/leanchecker/UFL.BinaryInput.txt",
+      "public": "project/verification/leanchecker/UFL.BinaryInput.txt",
+      "template": false,
+      "sha256": "7cc74892c939d6b9ce12f48c686dd9374d0a47a49cf9b2c4b7590e069f2240cd"
+    },
+    {
+      "target": "verification/leanchecker/UFL.DenseEndpoint.json",
+      "public": "project/verification/leanchecker/UFL.DenseEndpoint.json",
+      "template": false,
+      "sha256": "f2d1493be15dc71dd08a695679d12e006c64d1aaa0eebb5d4d522007f9a8db66"
+    },
+    {
+      "target": "verification/leanchecker/UFL.DenseEndpoint.txt",
+      "public": "project/verification/leanchecker/UFL.DenseEndpoint.txt",
+      "template": false,
+      "sha256": "1cf3bc7f5e49ecd0bee6b676d8129b712fb6ed80e0fac8398a84f9e6154c2ecb"
+    },
+    {
+      "target": "verification/leanchecker/UFL.Drift.json",
+      "public": "project/verification/leanchecker/UFL.Drift.json",
+      "template": false,
+      "sha256": "9cb6ee06dd9e931790f1923a7edc6fbb82c6c2780f74ad68beed0b10b9f865e0"
+    },
+    {
+      "target": "verification/leanchecker/UFL.Drift.txt",
+      "public": "project/verification/leanchecker/UFL.Drift.txt",
+      "template": false,
+      "sha256": "c08820f1df275ff35305ee3ac947b0c0751ab4d0bc29f1b360a577a1b7904c0f"
+    },
+    {
+      "target": "verification/leanchecker/UFL.MeasuredPolynomial.json",
+      "public": "project/verification/leanchecker/UFL.MeasuredPolynomial.json",
+      "template": false,
+      "sha256": "87f967384bc2afd48461c574cdc57fdca15de9deb3359d3f036e2ba152b84fd7"
+    },
+    {
+      "target": "verification/leanchecker/UFL.MeasuredPolynomial.txt",
+      "public": "project/verification/leanchecker/UFL.MeasuredPolynomial.txt",
+      "template": false,
+      "sha256": "394d0b07cbdcc9c3bb759454c954451b6030badc6cfe80f888519f4c473b902a"
+    },
+    {
+      "target": "verification/leanchecker/UFL.PhysicalFees.json",
+      "public": "project/verification/leanchecker/UFL.PhysicalFees.json",
+      "template": false,
+      "sha256": "4188d94096c440dfaa747a3bc4d1f7d33b5b560882f0e3db1f29b38b73ad90ff"
+    },
+    {
+      "target": "verification/leanchecker/UFL.PhysicalFees.txt",
+      "public": "project/verification/leanchecker/UFL.PhysicalFees.txt",
+      "template": false,
+      "sha256": "40bc9e478056822cfe2d2035e81a00bbd6852fa98a39a43aba0dd01e42268927"
+    },
+    {
+      "target": "verification/leanchecker/UFL.RealizedRounding.json",
+      "public": "project/verification/leanchecker/UFL.RealizedRounding.json",
+      "template": false,
+      "sha256": "f0f48751ded755a3cb1a41614a3d40851086fa381a11bccbdf0d186752b1ff6e"
+    },
+    {
+      "target": "verification/leanchecker/UFL.RealizedRounding.txt",
+      "public": "project/verification/leanchecker/UFL.RealizedRounding.txt",
+      "template": false,
+      "sha256": "260edcde5ec82ceab1110594f7a5236d9a00bde47a691550e24fa91b40d1172d"
+    },
+    {
+      "target": "verification/verified-modules.txt",
+      "public": "project/verification/verified-modules.txt",
+      "template": false,
+      "sha256": "fe05ac43a3594117705deaaaae288230c480caed3b753b6a2c94a8203f80ff91"
+    }
+  ],
+  "external": [
+    {
+      "target": "LICENSE-{{dependency_root}}.txt",
+      "revision": "metric",
+      "upstream": "LICENSE",
+      "git_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "sha256": "1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Analysis/AnalyticEnvelopes.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Analysis/AnalyticEnvelopes.lean",
+      "git_blob": "8d0a3026730da9572c556a15a3359f04bb050537",
+      "sha256": "7552948d92557fe3de3490eed699546e92d0e58b68e3662889d104a30870ad2f"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Analysis/BernsteinFalse.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Analysis/BernsteinFalse.lean",
+      "git_blob": "4427de22e88545adaa5bcb110be58d344847060f",
+      "sha256": "00c85625412a32c3977c3b6028475f98bc23cde948abb294e785b0fa6e7e801c"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Analysis/BernsteinTrue.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Analysis/BernsteinTrue.lean",
+      "git_blob": "efaf65bd21dd6d8ff3ffde52dac07ddda3081c9d",
+      "sha256": "39209a690b535fceb7f5b5c3187197c38098a959bb7952b9b32a8aa4d43113c3"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Analysis/CertificatePolynomials.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Analysis/CertificatePolynomials.lean",
+      "git_blob": "a60404aa85be7d1be399a464570e874662bbb910",
+      "sha256": "c055add939e4110ed79d5018a2aea0f5de375238a6991eda557e413a5188373e"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Analysis/ChargeTransfer.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Analysis/ChargeTransfer.lean",
+      "git_blob": "1dce3637b9af76d2d9b92355b914fa64d7083057",
+      "sha256": "200b253434cc00a7ba32fd68a2a77ca63e49cb03a4faf68fc3c0cc2f56ee9df9"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Analysis/Coefficients.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Analysis/Coefficients.lean",
+      "git_blob": "d1afe7b7f2e9de0f81a5a648f8912c6e1bf20f22",
+      "sha256": "f3225e1d52ebb624abfc7d0c2cba656115ef99f5c996380ada8a4f774944dcc3"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Analysis/ComparisonCertificates.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Analysis/ComparisonCertificates.lean",
+      "git_blob": "4ac20c8de8498d0a8c2c933b2d9a6e9657adf3d1",
+      "sha256": "b650127a892f5149b110040db29dbeb30d8e180cd8b2224c42702a0fb7dcba58"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Analysis/FiniteAverages.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Analysis/FiniteAverages.lean",
+      "git_blob": "f57542782cf879aca8044acfce81a40905ece5ec",
+      "sha256": "17994032a086f8fcd3b887962588959f9a8da2d41cf5fc51a5fed6833ae118ba"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Analysis/FiniteComparison.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Analysis/FiniteComparison.lean",
+      "git_blob": "e1983ee2d576d9cba60357df12334456bb51775d",
+      "sha256": "842bedc902e97cbb4bc38a4a8afb28723279554516e24a69b2b94423d622ddce"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Analysis/NormalizedTransfer.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Analysis/NormalizedTransfer.lean",
+      "git_blob": "33679d6b735fd6180297de01646b4dcf5893f16a",
+      "sha256": "a2314955f8ef17fb68d755c5bd9f62d141b5c29250b6c930bd4bd0493567a2d1"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Analysis/PolynomialBounds.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Analysis/PolynomialBounds.lean",
+      "git_blob": "408ecd1a624d1bd2a59a1e873c7bcc4de5115d95",
+      "sha256": "4959d64861a512be35a62b22830e7942b2bc3b2f7ed5748f32d66260f58cf842"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Analysis/QuadraticEnvelopes.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Analysis/QuadraticEnvelopes.lean",
+      "git_blob": "0b8bae0d7a85903271861cbb5fdbbe7d62f988cc",
+      "sha256": "e77103304a72b96823dd2e2d2209b27202b8a462cdad049e1b60b7beef6dcb03"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Analysis/RowComparison.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Analysis/RowComparison.lean",
+      "git_blob": "bccd90cf82fb83c1264cc1854f4666ec95c7383f",
+      "sha256": "a668cf1fdb97c5b129a218591341986382ff26a0415d242b2d1af2e268860770"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Analysis/ScalarCertificates.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Analysis/ScalarCertificates.lean",
+      "git_blob": "a325ac41dc11a5b6e194215f5be1ad38fe3d48fc",
+      "sha256": "40e8a11c82b4caf96e94af2ea2c07ae64a7630f0dd080dfb5e439152aa77a69c"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Analysis/ScalarTransfer.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Analysis/ScalarTransfer.lean",
+      "git_blob": "75e3bcc26f1e97ea598bbbf09efe735a6322c80f",
+      "sha256": "d884729472fb27d5617d782497d6ef8e59a12cc47e46b8eaa98ef943aa6720a3"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Analysis/TaylorBounds.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Analysis/TaylorBounds.lean",
+      "git_blob": "249a63da344aaa160a8debd8763c8319dc8ceb91",
+      "sha256": "913da86e5b9fd46ef8dc930684f9e64541fefd09505bfa0ae74a7a20a6002a66"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Analysis/TaylorExpansion.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Analysis/TaylorExpansion.lean",
+      "git_blob": "4dd7cb09f91eb7bb6fe5f2d31d37eb52e47b11ab",
+      "sha256": "d83024bfe7619f12cc24f33d96ac6fb5cfe7edd0a7237cb0da2050b841b88fa0"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Geometry/ChunkCharges.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Geometry/ChunkCharges.lean",
+      "git_blob": "63c62bc87c81d0b31ccb823521a98d06c466471a",
+      "sha256": "fbab213153b5d437115b98a61777bf3b53b8945a3b09a9ebeff80420401aa3f7"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Geometry/FixedBatchTransition.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Geometry/FixedBatchTransition.lean",
+      "git_blob": "96193aec339cee39748294ec96cf18973c6389f7",
+      "sha256": "25b0c05a81945bae004aec872e0987bfe1b9df39663bda825afb5c7a5383247d"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Geometry/GraphComparison.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Geometry/GraphComparison.lean",
+      "git_blob": "0a7f806e4d9fd565c9ef7dec6c386edd59953520",
+      "sha256": "4899e6d144b1acab6d1ba0ca09f5bd4a8980300d5c140e5472f82144d0db7404"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Geometry/GraphLaw.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Geometry/GraphLaw.lean",
+      "git_blob": "4f5ae57a5885e50ea6e6baafa7caee1cf06d2efb",
+      "sha256": "7c3b874d1d91bbc39c7f3c02983bd3dbaf23e715592afb3422a6dc506ad1b540"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Geometry/GraphMoments.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Geometry/GraphMoments.lean",
+      "git_blob": "36337c3374c419249a9031c0905e27a646d42a51",
+      "sha256": "4f6338d5793bb37dee19fbea897d73c74bb22d7048a86f74477e0ec94da0adc7"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Geometry/GreedyPacking.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Geometry/GreedyPacking.lean",
+      "git_blob": "82135008035d3b232b63ee3d7e375f13b54dab77",
+      "sha256": "f8066664b97ceda2103d8fb6aca0af1b4a8323dfa95e6b4ff82d4fd35365a1ff"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Geometry/MomentAnalysis.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Geometry/MomentAnalysis.lean",
+      "git_blob": "9cccc42c00b8034698de259028a1a2b6f65b3a90",
+      "sha256": "8f2554b92094e446480c30cbabbb1b70b8bd296db0e3326d3efb8877c10b3752"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Geometry/NearestFractional.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Geometry/NearestFractional.lean",
+      "git_blob": "8966e7347bc91b21b7ce976a038630bf8c0409c5",
+      "sha256": "cd39560de51eab0f8fb9b12f7f1adc4fcbc70bb093b0cd4fab9f430395c30d2a"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Geometry/RationalBrackets.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Geometry/RationalBrackets.lean",
+      "git_blob": "b2a55474a8cf9bcb313e8a728c9545519257def0",
+      "sha256": "2cd314695a37ad7378041bc63317c3567cc02f3f698f81935d87b8daf4fa516f"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Geometry/TimeAdvance.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Geometry/TimeAdvance.lean",
+      "git_blob": "08559c4b164054df1a305e939909a0ed90b53924",
+      "sha256": "880c6c10024f87177ffa5140e6ba1d2ca9786ca3afa53d69bfa7d6b27b60ba75"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Geometry/UniformDrift.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Geometry/UniformDrift.lean",
+      "git_blob": "a56ae9f882a6b7a48b99a1f375a1e0e03ad6fc9f",
+      "sha256": "857e07abd4b00b66606496f6a9a68251a3d15d8961be1ec7c89aed1f303ab526"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Model.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Model.lean",
+      "git_blob": "849317fa77580d07b1528cfb2da8b9e87e197197",
+      "sha256": "fe0f532ab89e72d896325edd0384bd3044384976bcfe48eb3a49286f91f7858e"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Probability/Conditioning.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Probability/Conditioning.lean",
+      "git_blob": "48176ba20c09fbe11e3822aebcc401eb4bc85460",
+      "sha256": "3a1c3f3907bac176eafe46a32a36159da705dc640c40d1d5ffdead4f435150da"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Probability/FiniteLawConstructions.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Probability/FiniteLawConstructions.lean",
+      "git_blob": "fa9ce1c15321cde1266dcab10279f8395c14d018",
+      "sha256": "b1e7f7ebb94fbbfed0383c35e74e0dfc00e59983726800d1528a82407780ea98"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Probability/FiniteLaws.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Probability/FiniteLaws.lean",
+      "git_blob": "e3f0021cb6321c6cf8244ec8edaccc24d1587aad",
+      "sha256": "89b21da56205c9a1eabba657b3a746bbfd5b0753b05986c4de256caeaeeafe81"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Process/ActionDegrees.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Process/ActionDegrees.lean",
+      "git_blob": "4fe3dadd147220f86ec613ef754097de1d07e7a8",
+      "sha256": "da23ff7675b776d658257f774d0ed941a67f41943b2b5fef03ec85a045f9d7da"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Process/ActualActions.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Process/ActualActions.lean",
+      "git_blob": "7cf0f0b6aa34b5010d642e5c44fab1e9e39a0327",
+      "sha256": "ca6c3399f0e49b5ec97328019f45ebccac164983e77f06a0efa82829fa0e48a8"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Process/AveragedDrift.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Process/AveragedDrift.lean",
+      "git_blob": "ca9161f7c1b18c49edb15f974c28618e87c2b506",
+      "sha256": "ba17622897fba4577d9de05402c9efdc74fb67298f7bf1b4f7c0305d0443194f"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Process/AveragedGenerator.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Process/AveragedGenerator.lean",
+      "git_blob": "fa372075a959927e56a75c0cbedf60c54c40e15a",
+      "sha256": "122e8844ab4e6b52e13888e070889cb26ebfa01fec82d457908a906b6e6a4c18"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Process/BackupGeometry.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Process/BackupGeometry.lean",
+      "git_blob": "cfbd40572bb41146d7f8b99f416c7c4e91c9a669",
+      "sha256": "afc8eb4b48841c82889da9bf7ab93bdd424fc79f843bab33899d6470b70d7d33"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Process/BackupInvariant.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Process/BackupInvariant.lean",
+      "git_blob": "8c2881ab993d7f2aa98ca6c9f77eaa9455585415",
+      "sha256": "b94dce7c294b0b5f332ec1f566775bd6406cf6ef4f9c2536d06f188c08522796"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Process/CopyRound.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Process/CopyRound.lean",
+      "git_blob": "55820e633f91c236c149a938f706666d7c3c40d2",
+      "sha256": "06050b6a519507ba6c23fb7cbc009465d7e1b3c056323b5589742e8a758a1e74"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Process/CopyState.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Process/CopyState.lean",
+      "git_blob": "16a77598ea2efcb6aa37c139b0240284eac651c3",
+      "sha256": "81fe0946ad3ea5a156f659792c2c592e73926b2eb31cf1bf8f7c96f5667de459"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Process/CopyTransport.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Process/CopyTransport.lean",
+      "git_blob": "762d5321e87797c0a81cc900fadda9ed15d1a043",
+      "sha256": "e1206b0385f6342df2ee808c4929d4c11b4691eb07d454faacbaefd8d2c6fdde"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Process/FiniteGraph.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Process/FiniteGraph.lean",
+      "git_blob": "82cf360a1b309da667669b92a88418a64ac5fe38",
+      "sha256": "30d2e82880ba4237f543f3ba66e98a201b313eda64b3532ed833da8bdd23def7"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Process/GeneratorAverage.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Process/GeneratorAverage.lean",
+      "git_blob": "eca83ee1d8d5a9b86e0a481386f8e5885afa5e56",
+      "sha256": "68e02c01351fd7f775465637a734bd0674e35339fbcd74f01561c26424b54c1d"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Process/GeneratorBound.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Process/GeneratorBound.lean",
+      "git_blob": "acc1be17171b0c7cde8190283a57b4a4dbee711a",
+      "sha256": "7b095bad4000150438e7ce8d4849c9e1cc74055b199b9f168580bf9812578286"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Process/HeavyActions.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Process/HeavyActions.lean",
+      "git_blob": "e95cf684c51737550951370f1f54af4154b6f4dc",
+      "sha256": "9878ea560a73ea8f3694b5b8d12a1ac29704d6bc341656bf29ac437b698165f3"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Process/PhysicalPotential.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Process/PhysicalPotential.lean",
+      "git_blob": "aa07926641fc368aa866b53a1518900a2379570e",
+      "sha256": "451880a9f59114988bbd768516fdf7c538006ef3182ef813026b65f8819a02d5"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Process/SourceAverage.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Process/SourceAverage.lean",
+      "git_blob": "db85123de761297828da0b81e38a5159b756ca5c",
+      "sha256": "1331f21d3f0801642df6e2bff5b442c262a363e7e6f07b78360a4158f762d506"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Process/SourceDriftLaw.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Process/SourceDriftLaw.lean",
+      "git_blob": "ce19c0378626d6fc9cd51e47519fa40f0ffd1283",
+      "sha256": "2056d7b20301c14d4bc0efdb2e06ee913fd06a4397b32613169f574fc92a9953"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Process/SourceGenerator.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Process/SourceGenerator.lean",
+      "git_blob": "263c1770d1c823f75040caad8f9a7e8e5440dc78",
+      "sha256": "7d8e46df9c18b7894f6c8641fc707a050e184cc81096f43e2027b25d02eb780f"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Process/Taper.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Process/Taper.lean",
+      "git_blob": "099c78ac096bc47bca62c077ec40d27e03b26037",
+      "sha256": "f22abe0f4dae1194828f1830613669b0670cefbcfbbc885e0ff89780884ce05c"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Process/TaperData.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Process/TaperData.lean",
+      "git_blob": "82b7af65592fdcf55cf299863c1b88fac711ae1b",
+      "sha256": "ed9c966667c975b060de927e79ebc968fbb1c71d4a2337852736ca0defc6a085"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Process/TaperGraph.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Process/TaperGraph.lean",
+      "git_blob": "2a8e7b0638eb546fe551f22e31d6dd063f21dd71",
+      "sha256": "3bb9bd477f912c2c0df98a995c43a1b76e111a740551a4d493d4a3140dc4288a"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Rounding/MarginalRounding.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Rounding/MarginalRounding.lean",
+      "git_blob": "d17dc71ed6a9bd55c59ab7ea3f915acbef8338f4",
+      "sha256": "71854c34ac8f9c220c7b9fb0f180989b98ea6312e4a3ec28c975c80b60296f83"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Rounding/RationalTaper.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Rounding/RationalTaper.lean",
+      "git_blob": "af8c4206a15af0b838d643c88aeb467ee678ef3d",
+      "sha256": "661984701e86e9f814872a0d7d8f1744fbde9e13bdfb201781767608162f73fb"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Rounding/RationalTaperAffine.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Rounding/RationalTaperAffine.lean",
+      "git_blob": "446abd9fe77238d086fe7a1ace1aac51963354f3",
+      "sha256": "41122152794f33ee1196dffeb5884c0b75bf91240f51f95304fdfafc9b63c8d6"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Rounding/RationalTaperCandidates.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Rounding/RationalTaperCandidates.lean",
+      "git_blob": "73e2016439b54a881753699422210722519ce863",
+      "sha256": "ef55700f74f48bebcb1bb1e700e452786968703e96f4354c8e2e102be92fe7a0"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Rounding/RationalTaperData.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Rounding/RationalTaperData.lean",
+      "git_blob": "29f9e45051805c6c3e6a92a865c08998884e2a09",
+      "sha256": "2a34e9e46f5591df8692708949fce9c7b50be56e5c6bbcd1ccf69f11845d37ff"
+    },
+    {
+      "target": "{{dependency_root}}/Combinatorics/KMedian/Rounding/RationalTaperZero.lean",
+      "revision": "metric",
+      "upstream": "lean/{{dependency_root}}/Combinatorics/KMedian/Rounding/RationalTaperZero.lean",
+      "git_blob": "a1869c5b2a28bed55aa965b9534fa23218cfd690",
+      "sha256": "fb33f37afdfe81f2e7b8f53f732c1546b187b96ac6293d73698beee87ac9740c"
+    },
+    {
+      "target": "{{dependency_root}}/Optimization/LinearProgramming/RAM/Basic.lean",
+      "revision": "linear",
+      "upstream": "lean/{{dependency_root}}/Optimization/LinearProgramming/RAM/Basic.lean",
+      "git_blob": "2921552acf205853be211a51be7994a85a54b7a4",
+      "sha256": "661e4c0bb0fdd95248a1d7e82c9a4c70e794d8de751922f25f1e0a9b356a5ec5"
+    },
+    {
+      "target": "{{dependency_root}}/Optimization/LinearProgramming/Specification.lean",
+      "revision": "linear",
+      "upstream": "lean/{{dependency_root}}/Optimization/LinearProgramming/Specification.lean",
+      "git_blob": "c4e1efd752d4017418ea2555fdc7468d4e975106",
+      "sha256": "1cdad5bc7981cdda4acda82ab9674ee03a8064f7d9650681f7aa6f6278bf2aea"
+    }
+  ]
+}

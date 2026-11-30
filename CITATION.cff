@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "Please cite the preprint when using these verification materials and computations."
+title: "Endpoint Cost Bounds for Metric Uncapacitated Facility Location"
+authors:
+  - family-names: Wang
+    given-names: ChiaoWei
+    affiliation: "Department of Management Science, National Yang Ming Chiao Tung University"
+    orcid: "https://orcid.org/0009-0008-2143-6539"
+preferred-citation:
+  type: report
+  title: "Endpoint Cost Bounds for Metric Uncapacitated Facility Location"
+  authors:
+    - family-names: Wang
+      given-names: ChiaoWei
+      affiliation: "Department of Management Science, National Yang Ming Chiao Tung University"
+      orcid: "https://orcid.org/0009-0008-2143-6539"
+  version: "1.0"
+  date-published: "2026-11-28"
+  year: 2026
+  publisher:
+    name: Zenodo
+  doi: "10.5281/zenodo.24630978"
+  url: "https://doi.org/10.5281/zenodo.24630978"

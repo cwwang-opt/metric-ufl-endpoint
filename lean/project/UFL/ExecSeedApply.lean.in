@@ -1,0 +1,28 @@
+import UFL.TerminalSeedCertificate
+import UFL.ExecSeedScale
+
+/-! Cost interpretation of the computed final state and of the actual full scale scan. -/
+
+open Finset
+open scoped BigOperators
+
+namespace UFL.ExecPipeline
+open UFL.RationalProblem UFL.LPMatrix UFL.LPInterface
+open {{dependency_root}}.MetricKMedian.PhysicalPotential
+
+variable {m n : ℕ}
+
+attribute [local irreducible] runState seed stateFrom ExecTerminal.opened SetGreedy.openedCost SetGreedy.near
+  Complexity.grid Complexity.rounds Complexity.stepDen PrepParams.inverse
+
+set_option maxHeartbeats 50000 in
+theorem actual_valid (p : Instance m n) (v : Var m n → ℚ) (hv : feasible v)
+    (hm : 0 < m) (hn : 0 < n) (P : Prepared p v) (w : Fin m → ℚ) (hw : ∀ i,0 ≤ w i)
+    (h : TerminalBound p v hv P w) :
+    TerminalSeedCertificate.Valid (input p v hv) w
+      (stateFrom (ExecTerminal.opened w P (grid_pos hm) (physical p P w).active) (singletonState hm)) :=
+  TerminalSeedCertificate.weak (input p v hv) (gridSize m) (eps m) P w hw (grid_pos hm) hn
+    (ExecSeedScale.tolerances m).1 (ExecSeedScale.tolerances m).2.1 (ExecSeedScale.tolerances m).2.2
+    (physical p P w) (singletonState hm) h.1 h.2
+
+end UFL.ExecPipeline

@@ -1,0 +1,79 @@
+import UFL.Controller
+import UFL.NumericSchedule
+import UFL.RationalGraph
+import Mathlib.Data.Finset.Sort
+
+namespace UFL.RationalRun
+open Finset {{dependency_root}}.MetricKMedian UFL.Controller UFL.MetricFeatures UFL.Precision UFL.ClockCoefficients
+variable {m J Δ : ℕ}
+abbrev Slot (m Δ : ℕ) := Fin m × Fin Δ
+
+def slotOrder (m Δ : ℕ) : LinearOrder (Slot m Δ) :=
+  LinearOrder.lift' (finProdFinEquiv : Slot m Δ ≃ Fin (m*Δ)) finProdFinEquiv.injective
+
+structure State (m J Δ : ℕ) where
+  active : Finset (Slot m Δ)
+  tracked : Fin J → Finset (Slot m Δ)
+  cap : Fin J → ℚ
+
+/-- Store each client entry once. An unevaluated function of previous
+client rows could recursively recompute their filters at every query. -/
+@[macro_inline] def table {K : ℕ} {V : Type*} (f : Fin K → V) : Fin K → V :=
+  let a := Array.ofFn f
+  fun i => a[i.val]'(by simpa [a] using i.isLt)
+
+@[simp] theorem table_apply {K : ℕ} {V : Type*} (f : Fin K → V) (i : Fin K) :
+    table f i = f i := by simp [table]
+
+def start (A : Finset (Slot m Δ)) (S : Fin J → Finset (Slot m Δ)) (R : Fin J → ℚ) :
+    State m J Δ := ⟨A,table S,table (fun j => 5*R j)⟩
+
+def enumerate (t : State m J Δ) : Fin t.active.card ≃ t.active :=
+  letI := slotOrder m Δ
+  (t.active.orderIsoOfFin rfl).toEquiv
+
+def group (t : State m J Δ) (i : t.active) : Finset t.active :=
+  univ.filter (fun h => h.val.1=i.val.1)
+
+def probabilities (t : State m J Δ) (d : Fin J → Fin m → ℚ) (g p : ℚ) : t.active → t.active → ℚ :=
+  letI := slotOrder m Δ
+  UFL.RationalGraph.marginalQ Δ g p (fun i h => pairDistance d i.val.1 h.val.1) (group t)
+
+def data (t : State m J Δ) (d : Fin J → Fin m → ℚ) (w : Fin m → ℚ) (R : Fin J → ℚ)
+    (g s : ℚ) (n r T : ℕ) : Data t.active.card J :=
+  let idx := enumerate t
+  let clock := clockRat n r s
+  let nextClock := clockRat n (r+1) s
+  let q := probabilities t d g (taper n clock)
+  { g := g, s := s, fee := fun i => w (idx i).val.1, d := fun j i => d j (idx i).val.1
+    cap := t.cap, track := fun j => univ.filter (fun i => (idx i).val ∈ t.tracked j)
+    retain := fun j => intercept n clock + slope n clock*(g*(t.tracked j).card)
+    intercept := intercept n nextClock, slope := slope n nextClock
+    tail := fun j => 5*R j*(1-s)^(T-(r+1))
+    q := fun h i => q (idx h) (idx i) }
+
+/-- Each step records only the chosen erasures. The full graph of all
+unread Bernoulli variables exists solely in the mathematical analysis. -/
+def advance (t : State m J Δ) (p : Data t.active.card J) : State m J Δ :=
+  let idx := enumerate t
+  let outcome := p.choose
+  let z := outcome.1
+  let v := outcome.2
+  match z with
+  | none => t
+  | some h =>
+    let f := (idx h).val.1
+    let live := (univ.filter (fun k => v k=1)).image (fun k => (idx k).val)
+    let full := (univ : Finset (Fin Δ)).image (fun k => (f,k))
+    ⟨live ∪ full,table (fun j =>
+      (univ.filter (fun i => p.keep (some h) j i=true ∧ v i=1)).image (fun i => (idx i).val)),
+      table (fun j => p.newCap (some h) j)⟩
+
+def run (d : Fin J → Fin m → ℚ) (w : Fin m → ℚ) (R : Fin J → ℚ)
+    (g s : ℚ) (n T : ℕ) (init : State m J Δ) : ℕ → State m J Δ
+  | 0 => init
+  | r+1 =>
+    let t := run d w R g s n T init r
+    advance t (data t d w R g s n r T)
+
+end UFL.RationalRun

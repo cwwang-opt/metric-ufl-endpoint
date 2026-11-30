@@ -1,0 +1,71 @@
+import UFL.RationalRun
+import UFL.ControllerBinding
+import UFL.RunTypes
+import UFL.PhysicalStep
+
+namespace UFL.ProgramGeometry
+open Finset {{dependency_root}}.MetricKMedian {{dependency_root}}.MetricKMedian.CopyState
+open {{dependency_root}}.MetricKMedian.PhysicalPotential UFL.MetricFeatures UFL.ControllerBinding UFL.ChosenLaw
+open UFL.RationalRun UFL.Precision UFL.ClockCoefficients UFL.Drift
+noncomputable section
+variable {m J Δ : ℕ}
+
+abbrev liftState (t : RationalRun.State m J Δ) : UFL.RunState.State (Fin m) (Fin J) Δ :=
+  ⟨t.active,t.tracked,fun j => (t.cap j:ℝ)⟩
+
+theorem group_eq (t : RationalRun.State m J Δ) : group t = own Δ t.active := by
+  funext i; ext h; simp [group]
+
+def G (t : RationalRun.State m J Δ) (d : Fin J → Fin m → ℚ) (g p : ℚ)
+    (hg : 0 < (g:ℝ)) (hu : (g:ℝ)*(Δ:ℝ)=1) (hp : 0 < (p:ℝ)) (hp1 : (p:ℝ)≤1/2)
+    (ht : 1 ≤ mass g t.active) : Taper.GraphData Δ (g:ℝ) (p:ℝ)
+      (fun i:t.active => facilityCoordinates d i.val.1) (own Δ t.active) := by
+  letI := slotOrder m Δ
+  apply UFL.RationalGraph.ofRationalMetric Δ g p _ _ (fun i h:t.active => pairDistance d i.val.1 h.val.1)
+    (fun i h => (pairDistance_eq d i.val.1 h.val.1).symm) hg hu hp hp1
+  · simpa [mass,nsmul_eq_mul,mul_comm] using ht
+  · intro i h hh
+    rw [(mem_own Δ t.active i h).mp hh,dist_self]
+  · exact own_card_le Δ t.active
+
+theorem marginal (t : RationalRun.State m J Δ) (d : Fin J → Fin m → ℚ) (g p : ℚ)
+    (hg hu hp hp1 ht) (h i : t.active) :
+    (G t d g p hg hu hp hp1 ht).marginal h i = (probabilities t d g p h i : ℝ) := by
+  unfold G UFL.RationalGraph.ofRationalMetric probabilities
+  rw [group_eq]
+
+theorem tracked_eq (t : RationalRun.State m J Δ) (d : Fin J → Fin m → ℚ) (w : Fin m → ℚ)
+    (R : Fin J → ℚ) (g s : ℚ) (n r T : ℕ) (j : Fin J) :
+    tracked (data t d w R g s n r T) (enumerate t) j = localSet t.active (t.tracked j) := by
+  ext i
+  obtain ⟨i,rfl⟩ := (enumerate t).surjective i
+  simp [tracked,data,mem_localSet]
+
+theorem distance_eq (t : RationalRun.State m J Δ) (d : Fin J → Fin m → ℚ) (w : Fin m → ℚ)
+    (R : Fin J → ℚ) (g s : ℚ) (n r T : ℕ) (j : Fin J) (i : t.active) :
+    dAt (data t d w R g s n r T) (enumerate t) j i = (d j i.val.1:ℝ) := by
+  simp [dAt,data]
+
+theorem surviving (t : RationalRun.State m J Δ) (v : Fin t.active.card → ℚ) (ω : Bits t.active)
+    (h : Fin t.active.card) (hv : vector (enumerate t) ω (some h) = v) :
+    (univ.filter (fun k => v k=1)).image (fun k => (enumerate t k).val) =
+    t.active \ UFL.PhysicalStep.erased t.active (fun i => ω (enumerate t h,i)) := by
+  ext a
+  by_cases ha : a ∈ t.active
+  · let i : t.active := ⟨a,ha⟩
+    obtain ⟨k,hk⟩ := (enumerate t).surjective i
+    have he : (enumerate t k).val = a := congrArg Subtype.val hk
+    have hi (k') : (enumerate t k').val=a ↔ k'=k := by rw [← he]; simp
+    rw [mem_image,mem_sdiff]
+    change _ ↔ _ ∧ (i.val ∉ _)
+    rw [UFL.PhysicalStep.erased_mem]
+    have hh := congrFun hv k
+    cases hb : ω (enumerate t h,i) <;>
+      simp [vector,UFL.ForecastLaw.surviveQ,hk,hb] at hh <;>
+      simp [hi,hh.symm,ha,hb]
+  · simp only [mem_image,mem_sdiff,ha,false_and,iff_false,not_exists]
+    rintro k ⟨_,he⟩
+    exact ha (he ▸ (enumerate t k).property)
+
+end
+end UFL.ProgramGeometry

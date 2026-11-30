@@ -1,0 +1,87 @@
+import {{dependency_root}}.Combinatorics.KMedian.Probability.Conditioning
+
+/-! Add finite client potentials under the *same* joint outcome. A single
+choice controls fees, all client potentials, and discounted surviving mass. -/
+
+namespace UFL.Ledger
+open Finset {{dependency_root}}.MetricKMedian
+
+noncomputable section
+
+variable {A B J : Type*} [Fintype A] [Fintype B] [Fintype J]
+
+def mean (μ : FiniteLaw A) (ν : FiniteLaw B) (f : A → B → ℝ) : ℝ :=
+  μ.expect (fun a => ν.expect (f a))
+
+theorem mean_add (μ : FiniteLaw A) (ν : FiniteLaw B) (f l : A → B → ℝ) :
+    mean μ ν (fun a b => f a b + l a b) = mean μ ν f + mean μ ν l := by
+  simp [mean,FiniteLaw.expect_add]
+
+theorem mean_sum (μ : FiniteLaw A) (ν : FiniteLaw B) (f : J → A → B → ℝ) :
+    mean μ ν (fun a b => ∑ j, f j a b) = ∑ j, mean μ ν (f j) := by
+  simp only [mean,FiniteLaw.expect_sum]
+
+theorem mean_scale (μ : FiniteLaw A) (ν : FiniteLaw B) (r : ℝ) (f : A → B → ℝ) :
+    mean μ ν (fun a b => r * f a b) = r * mean μ ν f := by
+  simp only [mean,FiniteLaw.expect_mul]
+
+theorem exists_supported_pair (μ : FiniteLaw A) (ν : FiniteLaw B) (f : A → B → ℝ) :
+    ∃ a b, 0 < μ.weight a ∧ 0 < ν.weight b ∧ f a b ≤ mean μ ν f := by
+  obtain ⟨a,ha,h⟩ := μ.exists_support_le_expect (fun a => ν.expect (f a))
+  obtain ⟨b,hb,hh⟩ := ν.exists_support_le_expect (f a)
+  exact ⟨a,b,ha,hb,hh.trans h⟩
+
+theorem joint_mean (μ : FiniteLaw A) (ν : FiniteLaw B)
+    (fee : A → B → ℝ) (change tail : J → A → B → ℝ)
+    (allow scale : J → ℝ) (actual : A → B → ℝ)
+    (hfee : mean μ ν fee = 0) (hchange : ∀ j, mean μ ν (change j) ≤ allow j)
+    (htail : ∀ j, mean μ ν (tail j) ≤ 0) (hscale : ∀ j, 0 ≤ scale j)
+    (hid : ∀ a b, actual a b =
+      fee a b + ∑ j, (change j a b + scale j * tail j a b)) :
+    mean μ ν actual ≤ ∑ j, allow j := by
+  have eid : actual = fun a b => fee a b + ∑ j, (change j a b + scale j * tail j a b) :=
+    funext (fun a => funext (hid a))
+  rw [eid,mean_add,hfee,zero_add,mean_sum]
+  apply sum_le_sum
+  intro j _
+  rw [mean_add,mean_scale]
+  linarith only [hchange j, mul_nonpos_of_nonneg_of_nonpos (hscale j) (htail j)]
+
+/-- A single proxy error suffices for all clients and opening fees jointly. -/
+theorem select_bound (μ : FiniteLaw A) (ν : FiniteLaw B)
+    (actual proxy : A → B → ℝ) (bound e : ℝ) (hsum : mean μ ν actual ≤ bound)
+    (hproxy : ∀ a b, |proxy a b - actual a b| ≤ e) :
+    ∃ a b, 0 < μ.weight a ∧ 0 < ν.weight b ∧ actual a b ≤ bound + 2*e := by
+  have he : mean μ ν proxy ≤ mean μ ν actual + e := by
+    have hm : mean μ ν proxy ≤ mean μ ν (fun a b => actual a b + e) :=
+      μ.expect_mono (fun a => ν.expect_mono (fun b => by linarith only [(abs_le.mp (hproxy a b)).2]))
+    simpa [mean,FiniteLaw.expect_add,FiniteLaw.expect_const] using hm
+  obtain ⟨a,b,ha,hb,h⟩ := exists_supported_pair μ ν proxy
+  exact ⟨a,b,ha,hb,by linarith only [h,he,hsum,(abs_le.mp (hproxy a b)).1]⟩
+
+theorem path_budget {S : Type*} (inv : ℕ → S → Prop) (Q : ℕ → S → ℝ) (e : ℝ)
+    (T : ℕ) (step : ∀ r < T, ∀ x, inv r x → ∃ y, inv (r+1) y ∧ Q (r+1) y ≤ Q r x + e)
+    (start : S) (hi : inv 0 start) :
+    ∃ finish, inv T finish ∧ Q T finish ≤ Q 0 start + T*e := by
+  have go : ∀ r ≤ T, ∃ y, inv r y ∧ Q r y ≤ Q 0 start + r*e := by
+    intro r
+    induction r with
+    | zero => intro _; exact ⟨start,hi,by simp⟩
+    | succ r ih =>
+      intro hr
+      obtain ⟨x,hx,hb⟩ := ih (by omega)
+      obtain ⟨y,hy,hq⟩ := step r (by omega) x hx
+      refine ⟨y,hy,?_⟩
+      rw [Nat.cast_succ,add_mul,one_mul]
+      linarith
+  exact go T le_rfl
+
+/-- The pointwise terminal conversion uses the cap and a tail proportional
+to the surviving mass, even for zero service radius. -/
+theorem terminal (b y H R a V : ℝ) (ha : 0 ≤ a) (hV : 0 ≤ V)
+    (hy : 0 ≤ y) (hb : b ≤ 5*R) (hH : H = a*V+(1-y)*b) :
+    b ≤ H+5*R*y := by
+  nlinarith only [hH,mul_nonneg ha hV,mul_le_mul_of_nonneg_right hb hy]
+
+end
+end UFL.Ledger

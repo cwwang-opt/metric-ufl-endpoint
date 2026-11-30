@@ -1,0 +1,94 @@
+import UFL.OuterEnumerate
+import UFL.ExecTerminal
+
+namespace UFL.OuterSetSlots
+open Finset UFL.BoundaryMeter UFL.OuterBitmap UFL.OuterEnumerate UFL.BinaryWords
+open {{dependency_root}}.MetricKMedian.CopyState
+
+def slotRows (A : Finset (Fin m × Fin D)) :=
+  List.ofFn fun i ↦ List.ofFn fun j ↦ decide ((i,j)∈A)
+
+theorem allSlots (A : Finset (Fin m × Fin D)) (i : Fin m) :
+    (∀ j,(i,j)∈A) ↔ i∈integral D A := by
+  simp only [integral,mem_filter,mem_univ,true_and]
+  constructor
+  · rintro f ⟨k,j⟩ h
+    have e : k=i := (mem_slots D i (k,j)).mp h
+    subst k; exact f j
+  · intro h j; exact h ((mem_slots D i (i,j)).mpr rfl)
+
+theorem someSlot (A : Finset (Fin m × Fin D)) (i : Fin m) :
+    (∃ j,(i,j)∈A) ↔ i∈A.image Prod.fst := by
+  refine ⟨fun ⟨j,h⟩ ↦ mem_image.mpr ⟨(i,j),h,rfl⟩,?_⟩
+  intro h
+  obtain ⟨⟨k,j⟩,hj,e⟩ := mem_image.mp h
+  cases e; exact ⟨j,hj⟩
+
+theorem integralRow (A : Finset (Fin m × Fin D)) :
+    (project true (slotRows A)).value=mask (integral D A) ∧
+    (project true (slotRows A)).ticks ≤ m*((2*D+1)+2)+1 := by
+  let x := fun i j ↦ decide ((i,j)∈A)
+  obtain ⟨e,c⟩ := project_spec x true
+  refine ⟨e.trans (congrArg List.ofFn (funext (fun i ↦ ?_))),c⟩
+  apply Bool.eq_iff_iff.mpr
+  simpa [x] using allSlots A i
+
+theorem ballRow (A : Finset (Fin m × Fin D)) :
+    (project false (slotRows A)).value=mask (A.image Prod.fst) ∧
+    (project false (slotRows A)).ticks ≤ m*((2*D+1)+2)+1 := by
+  let x := fun i j ↦ decide ((i,j)∈A)
+  obtain ⟨e,c⟩ := project_spec x false
+  refine ⟨e.trans (congrArg List.ofFn (funext (fun i ↦ ?_))),c⟩
+  apply Bool.eq_iff_iff.mpr
+  simpa [x] using someSlot A i
+
+/-- Read a single bit list once. Its cardinality is accumulated in an
+    unbounded little-endian binary register; no natural addition serves as output. -/
+def count (counter : List Bool) : List Bool → Work (List Bool)
+  | [] => clone counter
+  | b::bs =>
+    let next := if b then advance counter else clone counter
+    let tail := count next.value bs
+    ⟨tail.value,next.ticks+tail.ticks+2⟩
+
+theorem count_spec (fs w : List Bool) :
+    val (count w fs).value=val w+fs.count true ∧
+    (count w fs).ticks ≤ (fs.length+1)*(4*(w.length+fs.length+2)) := by
+  induction fs generalizing w with
+  | nil =>
+    constructor
+    · simp [count,(clone_spec w).1]
+    · change (clone w).ticks≤1*(4*(w.length+0+2))
+      rw [(clone_spec w).2,Nat.one_mul]; omega
+  | cons f fs ih =>
+    let next := if f then advance w else clone w
+    have cn : next.ticks ≤ 2*w.length+1 := by cases f <;> simp [next,(clone_spec w).2,(advance_spec w).2.2]
+    have ln : next.value.length ≤ w.length+1 := by
+      cases f <;> simp [next,(clone_spec w).1,(advance_spec w).2.1]
+    obtain ⟨e,c⟩ := ih next.value
+    refine ⟨?_,?_⟩
+    · change val (count next.value fs).value=_
+      rw [e]
+      cases f <;> simp [next,(clone_spec w).1,(advance_spec w).1,List.count_cons,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]
+    · let P := 4*(w.length+(fs.length+1)+2)
+      have hc : 4*(next.value.length+fs.length+2)≤P := by dsimp [P]; omega
+      have tail := c.trans (Nat.mul_le_mul_left (fs.length+1) hc)
+      have step : next.ticks+2 ≤ P := by dsimp [P]; omega
+      change next.ticks+(count next.value fs).ticks+2 ≤ ((fs.length+1)+1)*P
+      rw [Nat.succ_mul]; omega
+
+private theorem positions_length (xs : List Bool) (k : ℕ) :
+    (positions k xs).length=xs.count true := by
+  induction xs generalizing k with
+  | nil => rfl
+  | cons x xs ih => cases x <;> simp [positions,ih,List.count_cons]
+
+theorem cardinality (s : Finset (Fin n)) :
+    val (count [] (mask s)).value=s.card ∧ (count [] (mask s)).ticks≤(n+1)*(4*(n+2)) := by
+  obtain ⟨h,b⟩ := count_spec (mask s) []
+  have e := (emit_spec (mask s) []).1.symm.trans (mask_indices s).1
+  have sizes := congrArg List.length e
+  rw [positions_length,Finset.length_sort,Finset.card_image_of_injective _ Fin.val_injective] at sizes
+  exact ⟨(by simpa [BinaryWords.val,sizes] using h),by simpa [mask] using b⟩
+
+end UFL.OuterSetSlots

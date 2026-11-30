@@ -1,0 +1,100 @@
+{
+  "proof_grid_runs": [
+    {
+      "name": "fractional triangle",
+      "mode": "theorem",
+      "grid": 2147483648,
+      "theorem_or_diagnostic_rounds": 27560000000,
+      "initial_physical_copies": 3221386542,
+      "initial_block_limit": 12,
+      "actual_steps": 2,
+      "ending_blocks": 1,
+      "steps": [
+        {
+          "pivot": 2,
+          "classes_fixed": 3,
+          "bits_fixed": 2147591028,
+          "candidate_pivots": 5,
+          "tail_width": "1/170141183460469231731687303715884105728"
+        },
+        {
+          "pivot": null,
+          "classes_fixed": 0,
+          "bits_fixed": 0,
+          "candidate_pivots": 1,
+          "tail_width": "1/170141183460469231731687303715884105728"
+        }
+      ],
+      "weak_bound_verified_by_rational_inequality": true,
+      "returned_via_verified_early_exit": true,
+      "weighted_base_cost": "16368371/2097152",
+      "weighted_base_target_lower_bound": "897906626412842127312894789/89630388376757564604416000",
+      "base": [
+        2
+      ],
+      "free_additions": [],
+      "greedy_additions": [],
+      "opened": [
+        2
+      ],
+      "cost": "27/4",
+      "comparator_cost": "6",
+      "exact_lp": "6",
+      "comparator_is_lp_optimal": true,
+      "instance_endpoint_bound_certified": true,
+      "status": "certified early exit"
+    },
+    {
+      "name": "two separated pairs",
+      "mode": "theorem",
+      "grid": 4294967296,
+      "theorem_or_diagnostic_rounds": 44550000000,
+      "initial_physical_copies": 8590278204,
+      "initial_block_limit": 20,
+      "actual_steps": 2,
+      "ending_blocks": 2,
+      "steps": [
+        {
+          "pivot": 3,
+          "classes_fixed": 2,
+          "bits_fixed": 2147569551,
+          "candidate_pivots": 8,
+          "tail_width": "1/680564733841876926926749214863536422912"
+        },
+        {
+          "pivot": 1,
+          "classes_fixed": 2,
+          "bits_fixed": 2147569551,
+          "candidate_pivots": 5,
+          "tail_width": "1/680564733841876926926749214863536422912"
+        }
+      ],
+      "weak_bound_verified_by_rational_inequality": true,
+      "returned_via_verified_early_exit": true,
+      "weighted_base_cost": "235935/65536",
+      "weighted_base_target_lower_bound": "665171224839999955224786513/28009496367736738938880000",
+      "base": [
+        1,
+        3
+      ],
+      "free_additions": [],
+      "greedy_additions": [],
+      "opened": [
+        1,
+        3
+      ],
+      "cost": "3",
+      "comparator_cost": "29/2",
+      "exact_lp": "3",
+      "comparator_is_lp_optimal": false,
+      "instance_endpoint_bound_certified": true,
+      "status": "certified early exit"
+    }
+  ],
+  "small_grid_cross_checks": {
+    "forecast_comparisons": 120,
+    "binary_leaves": 630,
+    "expanded_pivot_rows": 166,
+    "exact_tail_checks": 36
+  }
+}

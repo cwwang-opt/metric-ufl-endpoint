@@ -1,0 +1,87 @@
+import UFL.ExecPacking
+import UFL.Terminal
+import UFL.LPInterface
+
+/-! Concrete rational terminal facilities and the nearest actual assignment. -/
+
+open Finset
+open scoped BigOperators
+
+namespace UFL.ExecTerminal
+open UFL.LPInterface UFL.RunState UFL.RunCost
+open {{dependency_root}}.MetricKMedian {{dependency_root}}.MetricKMedian.CopyState {{dependency_root}}.MetricKMedian.PhysicalPotential
+open {{dependency_root}}.MetricKMedian.Analytic
+
+variable {m n D : ℕ} {X : Type*} [PseudoMetricSpace X] {u : ℚ}
+
+def balls {y : Fin m → ℚ} {a d : Fin n → Fin m → ℚ} (P : Prepare.Data D u y a d) (j : Fin n) :=
+  (P.S j).image Prod.fst
+
+theorem balls_nonempty {y : Fin m → ℚ} {a d : Fin n → Fin m → ℚ} (P : Prepare.Data D u y a d)
+    (hD : 0<D) (j : Fin n) : (balls P j).Nonempty :=
+  (card_pos.mp (lt_of_lt_of_eq hD (P.sizes j).symm)).image _
+
+def opened {y : Fin m → ℚ} {a d : Fin n → Fin m → ℚ}
+    (w : Fin m → ℚ) (P : Prepare.Data D u y a d)
+    (hD : 0<D) (A : Finset (Fin m × Fin D)) : Finset (Fin m) :=
+  ExecPacking.sites d w P.R (integral D A) (balls P) (balls_nonempty P hD)
+
+def assignment (d : Fin n → Fin m → ℚ) (O : Finset (Fin m)) (hO : O.Nonempty) (j : Fin n) : Fin m :=
+  ExecSelect.argmin (d j) Fin.val Fin.val_injective O hO
+
+theorem assigned (d : Fin n → Fin m → ℚ) (O : Finset (Fin m)) (hO : O.Nonempty) (j : Fin n) :
+    assignment d O hO j ∈ O ∧ ∀ f ∈ O,d j (assignment d O hO j) ≤ d j f :=
+  ExecSelect.argmin_spec (d j) Fin.val Fin.val_injective O hO
+
+theorem priced_finish (p : Input m n X) (hn : 0<n) (w : Fin m → ℚ) (hw : ∀ i, 0 ≤ w i)
+    (P : Prepare.Data D u p.y p.x p.d) (hD : 0<D) (t : State (Fin m) (Fin n) D) (g x : ℝ)
+    (hg : 0 ≤ g) (unit : g*(D:ℝ)=1) (inv : Inv p.loc p.cli (fun j ↦ (P.R j:ℝ)) P.S g t) :
+    let O := opened w P hD t.active
+    ∃ hO : O.Nonempty,
+      (∑ i ∈ O,(w i:ℝ)) + (∑ j,dist (p.cli j) (p.loc (assignment p.d O hO j))) ≤
+      energy t (fun i ↦ (w i:ℝ)) p.loc p.cli x g (fun j ↦ 5*(P.R j:ℝ)) := by
+  let Q := integral D t.active
+  let B := balls P
+  let O := opened w P hD t.active
+  have hdist j i (hi : i ∈ B j) : p.d j i ≤ P.R j := by
+    obtain ⟨a,ha,rfl⟩ := mem_image.mp hi
+    exact P.near j a ha
+  have mass1 (j : Fin n) : mass g (P.S j)=1 := by rw [mass,P.sizes,unit]
+  have hm j (hj : j ∈ ExecPacking.unserved p.d P.R Q) :
+      1 ≤ ∑ f ∈ B j, UFL.Terminal.weight t.active g f := by
+    apply UFL.Terminal.cover_mass t.active (P.S j) g hg _ (mass1 j)
+    apply inv.backup j
+    rintro ⟨f,hf,hd⟩
+    rw [p.metric] at hd
+    exact (mem_filter.mp hj).2 ⟨f,hf,by exact_mod_cast hd⟩
+  obtain ⟨hq,pay,serve⟩ := ExecPacking.sites_spec p.loc p.cli p.d p.metric w P.R Q B
+    (balls_nonempty P hD) (UFL.Terminal.weight t.active g) hw (fun _ ↦ mass_nonneg hg _)
+    (UFL.Terminal.full_weight t.active g unit) P.radius_nonneg hdist hm
+  have cover j : ∃ f ∈ O,dist (p.cli j) (p.loc f) ≤ t.cap j := by
+    by_cases h : t.cap j < 5*(P.R j:ℝ)
+    · obtain ⟨f,hf,hd⟩ := inv.witness j h
+      exact ⟨f,hq hf,hd⟩
+    · obtain ⟨f,hf,hd⟩ := serve j
+      refine ⟨f,hf,?_⟩
+      rw [p.metric]
+      exact (show (p.d j f:ℝ) ≤ 5*(P.R j:ℝ) by exact_mod_cast hd).trans (le_of_not_gt h)
+  obtain ⟨i,hi,_⟩ := cover ⟨0,hn⟩
+  have hO : O.Nonempty := ⟨i,hi⟩
+  refine ⟨hO,add_le_add (pay.trans_eq (UFL.Terminal.weights_sum t.active (fun f ↦ (w f:ℝ)) g))
+    (sum_le_sum ?_)⟩
+  intro j _
+  obtain ⟨f,hf,hd⟩ := cover j
+  rw [p.metric] at hd ⊢
+  apply ((Rat.cast_mono (K:=ℝ) ((assigned p.d O hO j).2 f hf)).trans hd).trans
+  apply UFL.Ledger.terminal (t.cap j) (mass g (t.tracked j))
+    (potential x g (fun i ↦ dist (p.cli j) (p.loc i.1)) (t.tracked j) (t.cap j)) (P.R j:ℝ)
+    (1 + {{dependency_root}}.MetricKMedian.Analytic.m x + {{dependency_root}}.MetricKMedian.Analytic.B x * mass g (t.tracked j))
+    (cost g (fun i ↦ dist (p.cli j) (p.loc i.1)) (t.tracked j))
+  · exact add_nonneg (add_nonneg zero_le_one (m_nonneg x)) (mul_nonneg
+      (mul_nonneg (by norm_num) (P_nonneg x)) (mass_nonneg hg _))
+  · exact cost_nonneg hg (fun _ _ ↦ dist_nonneg)
+  · exact mass_nonneg hg _
+  · exact inv.cap_le j
+  · rfl
+
+end UFL.ExecTerminal

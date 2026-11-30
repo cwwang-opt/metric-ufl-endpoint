@@ -1,0 +1,47 @@
+import {{dependency_root}}.Combinatorics.KMedian.Geometry.NearestFractional
+
+namespace UFL.Nearest
+open Finset {{dependency_root}}.MetricKMedian.Preparation
+
+variable {I : Type} [DecidableEq I]
+
+/-- Take a nearest element, erase it from the pool, and repeat k times. -/
+theorem prefix_exists (d : I → ℚ) (k : ℕ) (A : Finset I) (hk : k ≤ A.card) :
+    ∃ S ⊆ A, S.card = k ∧ ∀ i ∈ S, ∀ t ∈ A, t ∉ S → d i ≤ d t := by
+  induction k generalizing A with
+  | zero => exact ⟨∅,empty_subset _,card_empty,by simp⟩
+  | succ k ih =>
+    have hn : A.Nonempty := card_pos.mp (by omega)
+    obtain ⟨a,ha,hmin⟩ := A.exists_min_image d hn
+    obtain ⟨U,hU,hkU,hord⟩ := ih (A.erase a) (by rw [card_erase_of_mem ha]; omega)
+    have haU : a ∉ U := fun h => notMem_erase _ _ (hU h)
+    refine ⟨insert a U,insert_subset ha (hU.trans (erase_subset _ _)),?_,?_⟩
+    · rw [card_insert_of_notMem haU,hkU]
+    · intro i hi t ht htn
+      obtain ⟨hta,htU⟩ := not_or.mp (fun e => htn (mem_insert.mpr e))
+      rcases mem_insert.mp hi with rfl | hi
+      · exact hmin _ ht
+      · exact hord i hi t (mem_erase.mpr ⟨hta,ht⟩) htU
+
+theorem prefix_cheaper (d w : I → ℚ) (k : ℕ) (A : Finset I) (g : ℚ)
+    (hk : k ≤ A.card) (hg : 0 < g) (hunit : (k:ℚ)*g=1)
+    (hw : ∀ i ∈ A, 0 ≤ w i ∧ w i ≤ g) (hm : ∑ i ∈ A, w i = 1) :
+    ∃ S ⊆ A, S.card = k ∧ (∑ i ∈ S, g*d i) ≤ ∑ i ∈ A, w i*d i := by
+  obtain ⟨S,hS,hkS,hord⟩ := prefix_exists d k A hk
+  let x := fun i => if i ∈ S then g else 0
+  have hfilter : A.filter (fun i => i ∈ S) = S := by ext i; simp [and_iff_right_of_imp (fun h => hS h)]
+  have hinter : A ∩ S = S := Finset.inter_eq_right.mpr hS
+  have hs : ∑ i ∈ A, x i = 1 := by
+    simpa [x,← sum_filter,hfilter,hinter,nsmul_eq_mul,hkS] using hunit
+  have hop (i) (hi : i ∈ A) (t) (ht : t ∈ A) (hp : 0 < x i) (hp' : x t < g) :
+      d i ≤ d t := by
+    by_cases his : i ∈ S
+    · apply hord i his t ht
+      intro h; simp [x,h] at hp'
+    · simp [x,his] at hp
+  have hcost := nearest_fractional_cheaper A (fun _ => g) d x w (by norm_num : (0:ℚ)<1)
+    (fun i _ => by by_cases h : i ∈ S <;> simp [x,h,hg.le]) hw hs hm hop
+  refine ⟨S,hS,hkS,?_⟩
+  simpa only [x,ite_mul,zero_mul,← sum_filter,hfilter] using hcost
+
+end UFL.Nearest

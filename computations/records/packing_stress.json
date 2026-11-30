@@ -1,0 +1,24 @@
+{
+  "status": "complete",
+  "start_seed": 232614,
+  "optimise_prefix": false,
+  "packing": true,
+  "elapsed_seconds": 1023.995,
+  "counts": {
+    "cases": 100000,
+    "checked_packing_completions": 2014747,
+    "conditionally_fixed_bits": 63897,
+    "idle_selected": 142501,
+    "metric_graph": 20033,
+    "metric_l1": 20053,
+    "metric_line": 19950,
+    "metric_star": 19949,
+    "metric_uniform": 20015,
+    "outcomes": 1764919,
+    "packing_added_sites": 28856,
+    "pivot_selected": 107327,
+    "source_or_idle_choices": 1203528,
+    "states": 249828,
+    "strict_comparison_ties": 679897
+  }
+}

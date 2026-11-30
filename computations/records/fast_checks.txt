@@ -1,0 +1,725 @@
+OK  Natural LP trimming and rational grid
+600 instances, 3000 client assignments, 1523 small sites removed, 521 coordinates exactly at the retained threshold
+OK  Finite LP-gap witnesses
+endpoint bracket (exact rationals) 1463055513365548857404470107739/1000000000000000000000000000000 73152775668277442870223505387/50000000000000000000000000000
+r   facilities   optimal openings   integral optimum / LP
+  2          4                  3          1.100000000000
+  3          9                  4          1.267399267399
+  4         16                  6          1.312709030100
+  8         64                 12          1.389920470829
+ 16        256                 24          1.427135729968
+ 32       1024                 47          1.445153008173
+ 64       4096                 94          1.454125257515
+128      16384                187          1.458597024887
+256      65536                375          1.460826841199
+OK  Finite greedy augmentation, exact rational arithmetic
+endpoint_interval_checks 68
+facilities 3 vertices 8
+facilities 4 vertices 29
+chains 11760
+endpoint_ties 3774
+instances 1107
+multiple_equal_ratios 744
+tests 70560
+three_or_more_pieces 225
+two_pieces 7635
+vertex_comparisons 1407420
+OK  Enumerated single-pivot outcomes
+bit_decisions 368
+ideal_drift_checks 128
+outcomes 1084
+pivots 248
+states 40
+OK  Weighted ball completion and backup
+completions 3133
+lost_original_backups 9764
+martingale_nodes 539
+multiple_balls 4
+physical_branches 7647
+skipped_overlaps 21
+OK  End-to-end small-grid diagnostic
+[
+  {
+    "name": "fractional triangle",
+    "mode": "diagnostic",
+    "parameters": {
+      "grid": 4,
+      "rounds": 8,
+      "step": "1/4",
+      "trim": "1/100",
+      "taper_error": "1/1000",
+      "coefficient_error": "1/90000"
+    },
+    "scale": "840373/524288",
+    "supplied_or_computed_y": [
+      "1/2",
+      "1/2",
+      "1/2"
+    ],
+    "comparator_f": "3",
+    "comparator_c": "3",
+    "base": [
+      2
+    ],
+    "free_additions": [],
+    "greedy_additions": [],
+    "opened": [
+      2
+    ],
+    "opening": "7/4",
+    "connection": "5",
+    "cost": "27/4",
+    "pivots": [
+      2,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "rounding_counts": {
+      "conditional_bits": 6,
+      "pivot_steps": 1,
+      "idle_steps": 7,
+      "terminal_added": 0,
+      "initial_copies": 9
+    },
+    "rho_interval": [
+      "599267/409600",
+      "149817/102400"
+    ],
+    "exact_integer_opt": "27/4",
+    "exact_lp": "6",
+    "comparator_is_lp_optimal": true,
+    "observed_cost_over_lp": "9/8",
+    "observed_finite_size_lp_test": "certified for this instance"
+  },
+  {
+    "name": "two separated pairs",
+    "mode": "diagnostic",
+    "parameters": {
+      "grid": 4,
+      "rounds": 8,
+      "step": "1/5",
+      "trim": "1/100",
+      "taper_error": "1/1000",
+      "coefficient_error": "1/90000"
+    },
+    "scale": "104863/65536",
+    "supplied_or_computed_y": [
+      "1/2",
+      "1/2",
+      "1/2",
+      "1/2"
+    ],
+    "comparator_f": "21/2",
+    "comparator_c": "4",
+    "base": [
+      1,
+      3
+    ],
+    "free_additions": [],
+    "greedy_additions": [],
+    "opened": [
+      1,
+      3
+    ],
+    "opening": "1",
+    "connection": "2",
+    "cost": "3",
+    "pivots": [
+      3,
+      1,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "rounding_counts": {
+      "conditional_bits": 6,
+      "pivot_steps": 2,
+      "idle_steps": 6,
+      "terminal_added": 0,
+      "initial_copies": 12
+    },
+    "rho_interval": [
+      "239707/163840",
+      "149817/102400"
+    ],
+    "exact_integer_opt": "3",
+    "exact_lp": "3",
+    "comparator_is_lp_optimal": false,
+    "observed_cost_over_lp": "1",
+    "observed_finite_size_lp_test": "certified for this instance"
+  },
+  {
+    "name": "profitable augmentation",
+    "mode": "diagnostic",
+    "parameters": {
+      "grid": 4,
+      "rounds": 8,
+      "step": "1/3",
+      "trim": "1/100",
+      "taper_error": "1/1000",
+      "coefficient_error": "1/90000"
+    },
+    "scale": "842829/524288",
+    "supplied_or_computed_y": [
+      "1",
+      "0"
+    ],
+    "comparator_f": "1",
+    "comparator_c": "3",
+    "base": [
+      0
+    ],
+    "free_additions": [],
+    "greedy_additions": [
+      [
+        1,
+        "3/2"
+      ]
+    ],
+    "opened": [
+      0,
+      1
+    ],
+    "opening": "3",
+    "connection": "0",
+    "cost": "3",
+    "pivots": [
+      0,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "rounding_counts": {
+      "pivot_steps": 1,
+      "idle_steps": 7,
+      "terminal_added": 0,
+      "initial_copies": 4
+    },
+    "rho_interval": [
+      "599267/409600",
+      "149817/102400"
+    ],
+    "exact_integer_opt": "3",
+    "exact_lp": "3",
+    "comparator_is_lp_optimal": false,
+    "observed_cost_over_lp": "1",
+    "observed_finite_size_lp_test": "certified for this instance"
+  },
+  {
+    "name": "trimmed and free facilities",
+    "mode": "diagnostic",
+    "parameters": {
+      "grid": 4,
+      "rounds": 8,
+      "step": "1/4",
+      "trim": "1/100",
+      "taper_error": "1/1000",
+      "coefficient_error": "1/90000"
+    },
+    "scale": "840373/524288",
+    "supplied_or_computed_y": [
+      "1",
+      "1/1000",
+      "0"
+    ],
+    "comparator_f": "4",
+    "comparator_c": "1874/125",
+    "base": [
+      0
+    ],
+    "free_additions": [
+      1
+    ],
+    "greedy_additions": [],
+    "opened": [
+      0,
+      1
+    ],
+    "opening": "4",
+    "connection": "7",
+    "cost": "11",
+    "pivots": [
+      0,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "rounding_counts": {
+      "pivot_steps": 1,
+      "idle_steps": 7,
+      "terminal_added": 0,
+      "initial_copies": 4
+    },
+    "rho_interval": [
+      "599267/409600",
+      "149817/102400"
+    ],
+    "exact_integer_opt": "11",
+    "exact_lp": "11",
+    "comparator_is_lp_optimal": false,
+    "observed_cost_over_lp": "1",
+    "observed_finite_size_lp_test": "certified for this instance"
+  },
+  {
+    "name": "colocated zero optimum",
+    "mode": "diagnostic",
+    "parameters": {
+      "grid": 4,
+      "rounds": 8,
+      "step": "1/4",
+      "trim": "1/100",
+      "taper_error": "1/1000",
+      "coefficient_error": "1/90000"
+    },
+    "scale": "840373/524288",
+    "supplied_or_computed_y": [
+      "1/2",
+      "1/2",
+      "0"
+    ],
+    "comparator_f": "3/2",
+    "comparator_c": "0",
+    "base": [
+      0
+    ],
+    "free_additions": [],
+    "greedy_additions": [],
+    "opened": [
+      0
+    ],
+    "opening": "0",
+    "connection": "0",
+    "cost": "0",
+    "pivots": [
+      0,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "rounding_counts": {
+      "pivot_steps": 1,
+      "idle_steps": 7,
+      "terminal_added": 0,
+      "initial_copies": 6
+    },
+    "rho_interval": [
+      "599267/409600",
+      "149817/102400"
+    ],
+    "exact_integer_opt": "0",
+    "exact_lp": "0",
+    "comparator_is_lp_optimal": false,
+    "observed_cost_over_lp": null,
+    "observed_finite_size_lp_test": "certified for this instance"
+  },
+  {
+    "name": "deliberately nonoptimal comparator",
+    "mode": "diagnostic",
+    "parameters": {
+      "grid": 4,
+      "rounds": 8,
+      "step": "1/3",
+      "trim": "1/100",
+      "taper_error": "1/1000",
+      "coefficient_error": "1/90000"
+    },
+    "scale": "842829/524288",
+    "supplied_or_computed_y": [
+      "1",
+      "0"
+    ],
+    "comparator_f": "10",
+    "comparator_c": "1",
+    "base": [
+      0
+    ],
+    "free_additions": [],
+    "greedy_additions": [],
+    "opened": [
+      0
+    ],
+    "opening": "10",
+    "connection": "1",
+    "cost": "11",
+    "pivots": [
+      0,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "rounding_counts": {
+      "pivot_steps": 1,
+      "idle_steps": 7,
+      "terminal_added": 0,
+      "initial_copies": 4
+    },
+    "rho_interval": [
+      "599267/409600",
+      "149817/102400"
+    ],
+    "exact_integer_opt": "1",
+    "exact_lp": "1",
+    "comparator_is_lp_optimal": false,
+    "observed_cost_over_lp": "11",
+    "observed_finite_size_lp_test": "above the finite-size bound"
+  }
+]
+OK  Compressed proof-grid rounds and expanded cross-check
+{
+  "proof_grid_runs": [
+    {
+      "name": "fractional triangle",
+      "mode": "theorem",
+      "grid": 2147483648,
+      "theorem_or_diagnostic_rounds": 27560000000,
+      "initial_physical_copies": 3221386542,
+      "initial_block_limit": 12,
+      "actual_steps": 2,
+      "ending_blocks": 1,
+      "steps": [
+        {
+          "pivot": 2,
+          "classes_fixed": 3,
+          "bits_fixed": 2147591028,
+          "candidate_pivots": 5,
+          "tail_width": "1/170141183460469231731687303715884105728"
+        },
+        {
+          "pivot": null,
+          "classes_fixed": 0,
+          "bits_fixed": 0,
+          "candidate_pivots": 1,
+          "tail_width": "1/170141183460469231731687303715884105728"
+        }
+      ],
+      "weak_bound_verified_by_rational_inequality": true,
+      "returned_via_verified_early_exit": true,
+      "weighted_base_cost": "16368371/2097152",
+      "weighted_base_target_lower_bound": "897906626412842127312894789/89630388376757564604416000",
+      "base": [
+        2
+      ],
+      "free_additions": [],
+      "greedy_additions": [],
+      "opened": [
+        2
+      ],
+      "cost": "27/4",
+      "comparator_cost": "6",
+      "exact_lp": "6",
+      "comparator_is_lp_optimal": true,
+      "instance_endpoint_bound_certified": true,
+      "status": "certified early exit"
+    },
+    {
+      "name": "two separated pairs",
+      "mode": "theorem",
+      "grid": 4294967296,
+      "theorem_or_diagnostic_rounds": 44550000000,
+      "initial_physical_copies": 8590278204,
+      "initial_block_limit": 20,
+      "actual_steps": 2,
+      "ending_blocks": 2,
+      "steps": [
+        {
+          "pivot": 3,
+          "classes_fixed": 2,
+          "bits_fixed": 2147569551,
+          "candidate_pivots": 8,
+          "tail_width": "1/680564733841876926926749214863536422912"
+        },
+        {
+          "pivot": 1,
+          "classes_fixed": 2,
+          "bits_fixed": 2147569551,
+          "candidate_pivots": 5,
+          "tail_width": "1/680564733841876926926749214863536422912"
+        }
+      ],
+      "weak_bound_verified_by_rational_inequality": true,
+      "returned_via_verified_early_exit": true,
+      "weighted_base_cost": "235935/65536",
+      "weighted_base_target_lower_bound": "665171224839999955224786513/28009496367736738938880000",
+      "base": [
+        1,
+        3
+      ],
+      "free_additions": [],
+      "greedy_additions": [],
+      "opened": [
+        1,
+        3
+      ],
+      "cost": "3",
+      "comparator_cost": "29/2",
+      "exact_lp": "3",
+      "comparator_is_lp_optimal": false,
+      "instance_endpoint_bound_certified": true,
+      "status": "certified early exit"
+    }
+  ],
+  "small_grid_cross_checks": {
+    "forecast_comparisons": 120,
+    "binary_leaves": 630,
+    "expanded_pivot_rows": 166,
+    "exact_tail_checks": 36
+  }
+}
+OK  Independent primal-dual corpus on the proof grid
+{
+  "status": "complete",
+  "initial_seed": 10280000,
+  "final_seed": 10280007,
+  "elapsed_seconds": 1.374,
+  "step_budget": 6,
+  "counts": {
+    "cases": 8,
+    "proved_fractional_optimum": 4,
+    "unequal_opening_costs": 8,
+    "unequal_fractional_openings": 3,
+    "weighted_base_certified": 8,
+    "direct_endpoint_certified": 8,
+    "partial_above_endpoint": 0,
+    "physical_rounds": 16,
+    "non_idle_pivots": 10,
+    "positive_greedy_additions": 13
+  },
+  "extremal_ratios": {
+    "integrality_gap": [
+      "1189/1055",
+      10280005
+    ],
+    "output_over_lp": [
+      "1207/1055",
+      10280005
+    ],
+    "output_over_optimum": [
+      "2209/2056",
+      10280003
+    ]
+  }
+}
+OK  General metrics with LP primal-dual certificates
+{
+  "status": "complete",
+  "initial_seed": 7290000,
+  "final_seed": 7290007,
+  "elapsed_seconds": 0.77,
+  "step_budget": 6,
+  "counts": {
+    "cases": 8,
+    "two_cycles": 2,
+    "outside_aggregate_distance_condition": 6,
+    "strict_integrality_gap": 2,
+    "outside_and_strict_gap": 2,
+    "nonuniform_fees": 7,
+    "tiny_positive_y": 4,
+    "weighted_base_certified": 8,
+    "direct_endpoint_certified": 8,
+    "budget_exhausted_without_weak_certificate": 0,
+    "partial_above_endpoint": 0,
+    "more_than_two_rounds": 0,
+    "physical_rounds": 16,
+    "graph": 2,
+    "tree": 2,
+    "plane": 2
+  },
+  "extremal_ratios": {
+    "output_over_lp": [
+      "109/99",
+      7290000
+    ],
+    "integrality_gap": [
+      "109/99",
+      7290000
+    ],
+    "output_over_optimum": [
+      "1",
+      7290000
+    ],
+    "sum_max_over_connection": [
+      "3659174697238575/13",
+      7290000
+    ]
+  }
+}
+OK  Direct rounding certificate for bounded aggregate distances
+{
+  "examples": [
+    {
+      "opened": [
+        0,
+        2
+      ],
+      "cost": "27/4",
+      "opening_reference": "3",
+      "near_connection": "3",
+      "all_maxima": "9",
+      "capped_maxima": "9",
+      "truncated_near_cost": "3",
+      "gamma": "46303/32768",
+      "miss_coefficient": "140616112156001/949978046398464",
+      "integral_proxy": "16655716035/2147483648",
+      "aggregate_condition": true,
+      "capped_condition": true,
+      "direct_proxy_certified": true,
+      "endpoint_certified": true,
+      "name": "fractional triangle",
+      "exact_small_lp": "6"
+    },
+    {
+      "opened": [
+        2
+      ],
+      "cost": "2",
+      "opening_reference": "1",
+      "near_connection": "1",
+      "all_maxima": "201",
+      "capped_maxima": "2",
+      "truncated_near_cost": "1",
+      "gamma": "46303/32768",
+      "miss_coefficient": "140616112156001/949978046398464",
+      "integral_proxy": "2",
+      "aggregate_condition": false,
+      "capped_condition": true,
+      "direct_proxy_certified": true,
+      "endpoint_certified": true,
+      "name": "raw condition fails; support cap succeeds",
+      "exact_small_lp": "2"
+    }
+  ],
+  "exact_checks": {
+    "finite_coefficients": 67,
+    "enumerated_subsets": 6480,
+    "pair_moves": 810,
+    "last_coordinates": 648,
+    "instances": 810,
+    "raw_condition": 702,
+    "capped_condition": 756,
+    "direct_proxy_certificates": 756
+  }
+}
+OK  Enumerated local drift smoke test
+{"status": "complete", "start_seed": 20261128, "elapsed_seconds": 0.361, "counts": {"cases": 80, "colocated_group_cases": 25, "empty_alive_states": 88, "enumerated_outcomes": 2917, "idle_actions": 207, "initial_zero_connection": 21, "integral_group_states": 184, "metric_graph": 19, "metric_l1": 20, "metric_line": 14, "metric_star": 15, "metric_uniform": 12, "partial_alive_states": 13, "source_actions": 1101, "source_discards_cheaper_test": 81, "states": 207, "stochastic_source_actions": 444, "trajectory_updates": 110}, "numerics": {"two_moment_normalized_error": 6.661338147750939e-16, "max_normalized_drift_residual": 1.3877787807814457e-17}, "last_seed": 20261207}
+OK  Exact conditional expectations with weighted completion
+{"status": "complete", "start_seed": 6135000, "optimise_prefix": false, "packing": true, "elapsed_seconds": 0.766, "counts": {"cases": 80, "checked_packing_completions": 1655, "conditionally_fixed_bits": 58, "idle_selected": 103, "metric_graph": 19, "metric_l1": 17, "metric_line": 17, "metric_star": 14, "metric_uniform": 13, "outcomes": 1466, "packing_added_sites": 25, "pivot_selected": 86, "source_or_idle_choices": 886, "states": 189, "strict_comparison_ties": 431}}
+OK  Projective-plane examples requiring successive pivots
+q=2 step=0 pivot=None opened=1 weighted=15.000230062 target=12.151731774 certified=False elapsed=0.02s
+q=2 step=1 pivot=0 opened=1 weighted=15.000230062 target=12.151731774 certified=False elapsed=0.07s
+q=2 step=2 pivot=3 opened=2 weighted=11.000461806 target=12.151731774 certified=True elapsed=0.11s
+q=3 step=0 pivot=None opened=1 weighted=31.000122804 target=22.566196124 certified=False elapsed=0.12s
+q=3 step=1 pivot=0 opened=1 weighted=31.000122804 target=22.566196124 certified=False elapsed=0.26s
+q=3 step=2 pivot=5 opened=2 weighted=25.000245853 target=22.566196124 certified=False elapsed=0.38s
+q=3 step=3 pivot=7 opened=3 weighted=19.000369386 target=22.566196124 certified=True elapsed=0.47s
+OK  Bernstein tables read from the official appendix
+Verified rational nodal enclosures at 5 points
+Source SHA256: 16f916e6a2ccecb481a75e673d43c721953b991b7fe942c579480be0dba88f0a
+Table 1: 14 polynomial and Bernstein checks. Minimum: 73/640000
+Table 2: 21 rows, 22 polynomial and Bernstein checks. Minimum: 193875074979/3200000000000000
+Verified all 24 degrees of B polynomials, all 4 discriminant degrees and all 20 negative-tail bounds.
+OK  endpoint_scalar.smt2
+A1. A positive product stays at most 1 under adjoining a factor in (0,1].
+unsat
+A2. A strict factor forces such a product below 1.
+unsat
+A3. Replacing a<1,b>1 by ab preserves positivity and removes at least 1 from the sum.
+unsat
+A4. The induction step transfers the shortened sum bound to the original sum.
+unsat
+B1. Alternating Taylor cubic yields 1-exp(-t) <= t-t^2/3 for 0<=t<=1.
+unsat
+B2. Alternating Taylor quadratic yields exp(-t) <= 1-t/2 for 0<=t<=1.
+unsat
+C1. Domain and opening coefficient, uniformly for real 0<h=1/K<=1.
+unsat
+C2. Connection coefficient at the diagonal endpoint, for all real 0<h<=1.
+unsat
+C3. Connection coefficient on the whole stated bifactor interval.
+unsat
+OK  finite_greedy_path.smt2
+1. Fractional-coverage charge per assignment x<=y.
+unsat
+2. Per-site greedy stopping bound, including zero gain.
+unsat
+3. A newly opened site cannot increase a remaining site's benefit per customer.
+unsat
+4. Nonincreasing candidate ratios, with a fixed strictly positive fee.
+unsat
+5. Opening at its breakpoint is free in the potential; higher returns only decrease it.
+unsat
+6. A constant-prefix interval consumes at most one unit of amortized credit.
+unsat
+7. A credit is nonnegative, including the exact-zero case.
+unsat
+8. Normalize a paid or unpaid step when credit>0.
+unsat
+9. With zero credit both step kinds are nonincreasing.
+unsat
+10. Lift the normalized Horn invariant to the unnormalized final budget.
+unsat
+11. Endpoint cancellation yields the claimed finite-size bound exactly.
+unsat
+12. Any finite sequence of componentwise LP charges satisfies the summed inequality.
+unsat
+13. All finite positive-credit traces use at most m+1 intervals and obey the potential bound.
+unsat
+14. All finite zero-credit trajectories are nonincreasing from their start.
+unsat
+OK  rounding_algebra.smt2
+G1  Weighted ceiling on every retained coordinate
+unsat
+G2  Both post-grid factors are absorbed by the preprocessing allowance
+unsat
+P1  Outside-source frozen potential charge
+unsat
+P2  Inside-source retained-set envelope
+unsat
+P3  Loss from either wrong side of the strict cutoff
+unsat
+T1  First clock derivative, divided by V
+unsat
+T2  Second clock derivative, divided by V
+unsat
+T3  Rational proxy error on one client
+unsat
+C1  Terminal backup and one-step survival correction
+unsat
+C2  Total time and rounding error strictly below u
+unsat
+OK  three_facility.smt2
+T1. One farthest-i client's two metric charges.
+unsat
+T2. Per-client multiplicative metric charge.
+unsat
+T3. Weighted aggregate triangle bound for all positive choices of intersite distances.
+unsat
+T4. Six integral competitors impose both charge bounds.
+unsat
+T5. The metric and competitor bounds imply OPT <= (7/6)*LP.
+unsat
+T6. Exact universal gap envelope at fixed customer and distance input.
+unsat

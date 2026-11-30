@@ -1,0 +1,50 @@
+import UFL.LPAssignment
+import UFL.EndpointConstant
+import UFL.GridRounding
+
+/-! # LP-relative endpoint existence for rational metric UFL
+
+The main result quantifies over the rational fractional opening and assignment given in the
+input. There are no rounding, drift, seed-quality, or greedy trace hypotheses in its signature.
+This is a rounding/integrality-gap theorem, not a claim that Lean's noncomputable real-valued
+choice operators are themselves a uniform binary-time implementation. -/
+
+open Finset
+open scoped BigOperators
+
+namespace UFL.LPBridge
+open UFL.LPInterface
+
+theorem metric_oracle {m n : ℕ} {X : Type*} [PseudoMetricSpace X]
+    (loc : Fin m → X) (cli : Fin n → X) : GridOracle loc cli := by
+  intro Δ A S w R g s T hg hunit hs hs1 hbudget hA hS hm hnear hr hw hpay
+  have h := UFL.GridRounding.from_grid A S w loc cli R g s T hg hunit hs hs1
+    (by simpa using hbudget) hA hS hm hnear hr hw hpay
+  simpa only [Fintype.card_fin,{{dependency_root}}.MetricKMedian.PhysicalPotential.cost] using h
+
+/-- Exact diagonal endpoint bound against any rational feasible LP solution in a finite
+    metric realization, with arbitrary nonnegative rational opening prices. -/
+theorem fractional_endpoint {m n : ℕ} {X : Type*} [PseudoMetricSpace X]
+    (p : Input m n X) (hm : 0 < m) (hn : 0 < n)
+    (rho : ℝ) (hroot : rho = 1+2*Real.exp (-rho)) :
+    ∃ out : SetGreedy.State m,
+      SetGreedy.openedCost (fun i ↦ (p.fee i:ℝ)) out +
+        (∑ j, SetGreedy.near (fun j i ↦ (p.d j i:ℝ)) out j) ≤
+      (rho-(1/200)/((m+1:ℕ):ℝ)) * ((openLP p:ℝ)+(connLP p:ℝ)) := by
+  have hsum : 1+(rho-1) = rho := by ring
+  have h := LPInterface.endpoint p hm hn (metric_oracle p.loc p.cli) (rho-1)
+    (by rwa [hsum])
+  simpa only [hsum] using h
+
+/-- No geometric transition, approximation, scalar equation, or positivity-of-cardinality
+    premise remains. A zero-client instance is served by the empty assignment. -/
+theorem metric_ufl_integrality_gap {m n : ℕ} {X : Type*} [PseudoMetricSpace X]
+    (p : Input m n X) :
+    ∃ O : Finset (Fin m), ∃ a : Fin n → Fin m, (∀ j, a j ∈ O) ∧
+      (∑ i ∈ O,(p.fee i:ℝ)) + (∑ j,(p.d j (a j):ℝ)) ≤
+      (EndpointConstant.rho-(1/200)/((m+1:ℕ):ℝ)) *
+        ((openLP p:ℝ)+(connLP p:ℝ)) :=
+  LPInterface.assignment_endpoint p (metric_oracle p.loc p.cli)
+    EndpointConstant.rho EndpointConstant.fixed_point
+
+end UFL.LPBridge

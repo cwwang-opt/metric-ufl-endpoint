@@ -1,0 +1,64 @@
+import UFL.RunCache
+import UFL.SlotKernels
+
+/-! The graph oracle with actual candidate scores and a measured counter. -/
+namespace UFL.CachedGraphWork
+open Finset {{dependency_root}}.MetricKMedian.Taper UFL.TaperScan UFL.RunCache UFL.RationalRun
+
+variable {I : Type*} [Fintype I] [DecidableEq I]
+
+def scoredSearch (g P : ℚ) (d : I → ℚ) (sites : List I) : ℚ × ℕ :=
+  let ks := knots P d sites
+  let pairs := ks.map (fun a ↦ ks.map (measuredPair g P d a))
+  let tested := measuredFilter g P d (ks ++ pairs.flatMap (fun batch ↦ batch.map Prod.fst))
+  (tested.1,(5*sites.length+1)+(pairs.map (fun batch ↦ (batch.map Prod.snd).sum)).sum+tested.2)
+
+theorem scored_search_spec (g P : ℚ) (d : I → ℚ) (sites : List I)
+    (h : sites.length=Fintype.card I) :
+    (scoredSearch g P d sites).1=UFL.TaperScan.run g P d sites ∧
+      (scoredSearch g P d sites).2 ≤ scanCost (Fintype.card I) := by
+  have he : ((knots P d sites).map fun a ↦ (knots P d sites).map (measuredPair g P d a)).flatMap
+      (fun batch ↦ batch.map Prod.fst) =
+      (knots P d sites).flatMap (fun a ↦ (knots P d sites).map (pairRoot g P d a)) := by
+    simp [List.flatMap_map,List.map_map,Function.comp_def,(measured_pair_spec _ _ _ _ _).1]
+  have hc := counted_scan g P d sites h
+  constructor
+  · simp only [scoredSearch,he]
+    exact (measured_filter_spec _ _ _ _).1
+  · simpa [scoredSearch,he,trials,List.map_map,Function.comp_def] using hc
+
+def scoredColumn [LinearOrder I] (g P : ℚ) (d : I → ℚ) (own : Finset I)
+    (Δ : ℕ) (sites : List I) : (ℚ × (I → ℚ)) × ℕ :=
+  if 1 ≤ rationalColocatedMass g d then ((0,zeroMarginal d own Δ),0)
+  else let q := scoredSearch g P d sites
+       ((1/q.1,fun h ↦ rationalMarginal P (d h) q.1),q.2)
+
+theorem scored_column_spec [LinearOrder I] (g P : ℚ) (d : I → ℚ) (own : Finset I)
+    (Δ : ℕ) (sites : List I) (h : sites.length=Fintype.card I) :
+    (scoredColumn g P d own Δ sites).1=radiusAndColumn g P d own Δ sites ∧
+      (scoredColumn g P d own Δ sites).2 ≤ scanCost (Fintype.card I) := by
+  have hs := scored_search_spec g P d sites h
+  by_cases hx : 1 ≤ rationalColocatedMass g d <;> simp [scoredColumn,radiusAndColumn,hx,hs.1,hs.2]
+
+def matrixCharge (t : State m J Δ) (D : Fin m → Fin m → ℚ) (g P : ℚ) : ℕ :=
+  letI := slotOrder m Δ
+  let idx := sortedIndex t
+  let sites := (List.finRange t.active.card).map idx
+  ∑ i : Fin t.active.card, (scoredColumn g P (fun h : t.active ↦ D (idx i).1.1 h.1.1)
+    (group t (idx i)) Δ sites).2
+
+theorem matrix_charge (t : State m J Δ) (D : Fin m → Fin m → ℚ) (g P : ℚ) :
+    matrixCharge t D g P ≤ t.active.card*scanCost t.active.card := by
+  letI := slotOrder m Δ
+  let idx := sortedIndex t
+  let sites := (List.finRange t.active.card).map idx
+  have hs : sites.length=Fintype.card t.active := by simp [sites]
+  have hb (i : Fin t.active.card) := (scored_column_spec g P
+    (fun h : t.active ↦ D (idx i).1.1 h.1.1) (group t (idx i)) Δ sites hs).2
+  unfold matrixCharge
+  calc
+    _ ≤ ∑ _ : Fin t.active.card, scanCost (Fintype.card t.active) :=
+      Finset.sum_le_sum fun i _ ↦ hb i
+    _ = _ := by simp
+
+end UFL.CachedGraphWork

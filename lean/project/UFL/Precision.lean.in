@@ -1,0 +1,110 @@
+import {{dependency_root}}.Combinatorics.KMedian.Analysis.TaylorExpansion
+
+/-! Variable-order Taylor estimates for inverse-polynomial precision.
+The integral comparison below adapts the pinned TaylorExpansion proof
+from {{dependency_root}}.MetricKMedian.Analytic to arbitrary positive order.
+-/
+namespace UFL.Precision
+open Finset {{dependency_root}}.MetricKMedian.Analytic
+
+noncomputable def err (n : ℕ) : ℝ := 2/(n:ℝ)
+
+theorem exp_unit (n : ℕ) (hn : 0 < n) {u : ℝ} (hu : |u| ≤ 1) :
+    |Real.exp u - expApprox n u| ≤ err n := by
+  have h := Real.exp_bound (n:=n) hu hn
+  have hn' : (0:ℝ) < n := by exact_mod_cast hn
+  have hf : (0:ℝ) < n.factorial := by exact_mod_cast Nat.factorial_pos n
+  have hle : (n:ℝ) ≤ n.factorial := by exact_mod_cast Nat.self_le_factorial n
+  have hp := pow_le_one₀ (abs_nonneg u) hu (n:=n)
+  have hc : (n.succ:ℝ) / ((n.factorial:ℝ)*n) ≤ err n := by
+    unfold err
+    rw [div_le_div_iff₀ (mul_pos hf hn') hn',Nat.cast_succ]
+    have hh : (n:ℝ)+1 ≤ 2*n.factorial := by
+      have h1 : (1:ℝ) ≤ n := by exact_mod_cast hn
+      linarith
+    nlinarith only [mul_le_mul_of_nonneg_right hh hn'.le]
+  exact h.trans ((mul_le_mul_of_nonneg_right hp (by positivity)).trans (by simpa using hc))
+{{dependency_lines 28 40}}
+theorem P_variable (n : ℕ) (hn : 0 < n) {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
+    |P x - pTaylor n x| ≤ (err n) := by
+  have hpoint : ∀ t ∈ Set.uIoc (0 : ℝ) 1,
+      ‖t * Real.exp (-t * x) - t * expApprox n (-t * x)‖ ≤ (err n) := by
+{{dependency_lines 83 86}}
+    have hex := exp_unit n hn (u := -t * x) (by
+{{dependency_lines 88 91}}
+    have hu := mul_le_mul_of_nonneg_right ht.2 (by unfold err; positivity : 0 ≤ (err n))
+{{dependency_lines 93 94}}
+  rw [intervalIntegral.integral_sub (texp_integrable x) (texpApprox_integrable n x),
+{{dependency_lines 96 98}}
+theorem A_variable (n : ℕ) (hn : 0 < n) {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
+    |A x - aTaylor n x| ≤ 2 * (err n) := by
+  have hpoint : ∀ t ∈ Set.uIoc (0 : ℝ) 1,
+      ‖Real.exp (-t * x) - expApprox n (-t * x)‖ ≤ (err n) := by
+{{dependency_lines 103 107}}
+    apply exp_unit n hn
+{{dependency_lines 109 111}}
+  rw [intervalIntegral.integral_sub (exp_integrable x) (expApprox_integrable n x),
+{{dependency_lines 113 114}}
+  have hid : A x - aTaylor n x = -2 * ((∫ t : ℝ in 0..1, Real.exp (-t * x)) -
+      ∑ k ∈ Finset.range n, (-x) ^ k / ((k.factorial : ℝ) * (k + 1))) := by
+{{dependency_lines 117 122}}
+
+def expRat (n : ℕ) (u : ℚ) : ℚ := ∑ k ∈ range n, u^k/(k.factorial:ℚ)
+def aRat (n : ℕ) (u : ℚ) : ℚ := 3-2*∑ k ∈ range n, (-u)^k/((k.factorial:ℚ)*(k+1))
+def pMoment (n : ℕ) (u : ℚ) : ℚ := ∑ k ∈ range n, (-u)^k/((k.factorial:ℚ)*(k+2))
+def clockRat (n r : ℕ) (s : ℚ) : ℚ := (min 1 (max 0 (expRat n (-s))))^r
+
+@[simp] theorem cast_expRat (n : ℕ) (u : ℚ) :
+    (expRat n u : ℝ) = expApprox n u := by
+  simp [expRat,expApprox]
+
+@[simp] theorem cast_pMoment (n : ℕ) (u : ℚ) :
+    (pMoment n u : ℝ) = pTaylor n u := by
+  simp [pMoment,pTaylor]
+
+@[simp] theorem cast_aRat (n : ℕ) (u : ℚ) :
+    (aRat n u : ℝ) = aTaylor n u := by
+  simp [aRat,aTaylor]
+
+theorem clip_error (a b : ℝ) (hb : 0 ≤ b) (hb1 : b ≤ 1) :
+    |min 1 (max 0 a) - b| ≤ |a-b| := by
+  rcases le_total a 0 with h | h
+  · rw [max_eq_left h,min_eq_right (by norm_num)]
+    rw [abs_of_nonpos (by linarith),abs_of_nonpos (by linarith)]
+    linarith
+  · rw [max_eq_right h]
+    rcases le_total a 1 with h' | h'
+    · rw [min_eq_right h']
+    · rw [min_eq_left h',abs_of_nonneg (by linarith),abs_of_nonneg (by linarith)]
+      linarith
+
+theorem power_error (n : ℕ) (a b : ℝ) (ha : 0 ≤ a) (ha1 : a ≤ 1)
+    (hb : 0 ≤ b) (hb1 : b ≤ 1) : |a^n-b^n| ≤ n*|a-b| := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hid : a^(n+1)-b^(n+1) = (a^n-b^n)*a+b^n*(a-b) := by simp [pow_succ]; ring
+    have h1 := mul_le_mul_of_nonneg_left ha1 (abs_nonneg (a^n-b^n))
+    have h2 := mul_le_mul_of_nonneg_right (pow_le_one₀ hb hb1 (n:=n)) (abs_nonneg (a-b))
+    rw [hid,Nat.cast_succ]
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul,abs_mul,abs_of_nonneg ha,abs_of_nonneg (pow_nonneg hb n)]
+    linarith
+
+theorem clock_approx (n r : ℕ) (s : ℚ) (hn : 0 < n) (hs0 : 0 ≤ s) (hs1 : s ≤ 1) :
+    |(clockRat n r s : ℝ) - (Real.exp (-(s:ℝ)))^r| ≤ (r:ℝ)*err n := by
+  let a := min 1 (max 0 (expRat n (-s):ℝ))
+  let b := Real.exp (-(s:ℝ))
+  have hb : 0 ≤ b := (Real.exp_pos _).le
+  have hb1 : b ≤ 1 := Real.exp_le_one_iff.mpr (by exact_mod_cast neg_nonpos.mpr hs0)
+  have hunit : |-(s:ℝ)| ≤ 1 := by
+    rw [abs_neg,abs_of_nonneg (by exact_mod_cast hs0)]; exact_mod_cast hs1
+  have happrox : |a-b| ≤ err n := by
+    apply (clip_error _ _ hb hb1).trans
+    simpa [abs_sub_comm,b] using exp_unit n hn hunit
+  have hpow := power_error r a b (le_min (by norm_num) (le_max_left _ _)) (min_le_left _ _) hb hb1
+  have hcast : (clockRat n r s : ℝ) = a^r := by simp [clockRat,a]
+  rw [hcast]
+  exact hpow.trans (mul_le_mul_of_nonneg_left happrox (by positivity))
+
+end UFL.Precision

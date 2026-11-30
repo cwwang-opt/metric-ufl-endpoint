@@ -1,0 +1,75 @@
+import UFL.ProxyDeviation
+
+namespace UFL.ControlledStep
+open Finset {{dependency_root}}.MetricKMedian {{dependency_root}}.MetricKMedian.Analytic {{dependency_root}}.MetricKMedian.PhysicalPotential
+open UFL.Drift UFL.Controller UFL.ChosenLaw UFL.ControllerBinding UFL.ProxyDeviation
+open UFL.Ledger UFL.JointStep
+noncomputable section
+variable {N J Δ : ℕ} {I X : Type*} [Fintype I] [DecidableEq I] [PseudoMetricSpace X]
+
+theorem pivot_map (idx : Fin N ≃ I) (s g : ℝ) (hs hg budgetN budgetI)
+    (f : Option I → ℝ) :
+    (pivotLaw (Fin N) s g hs hg budgetN).expect (fun z => f (z.map idx)) =
+    (pivotLaw I s g hs hg budgetI).expect f := by
+  simp only [FiniteLaw.expect,Fintype.sum_option,Option.map_none,Option.map_some,pivotLaw]
+  rw [Fintype.card_congr idx]
+  rw [idx.sum_comp (fun i => s*g*f (some i))]
+
+theorem physical_controller (p : Data N J) (idx : Fin N ≃ I) (loc : I → X)
+    (cli : Fin J → X) (own : I → Finset I) (x phat κ : ℝ)
+    (G : Taper.GraphData Δ (p.g:ℝ) phat loc own)
+    (hd : ∀ j i, dist (cli j) (loc i)=dAt p idx j i)
+    (hq : ∀ h i, (p.q h i:ℝ)=G.marginal (idx h) (idx i))
+    (hg : 0 < (p.g:ℝ)) (hs : 0 ≤ (p.s:ℝ))
+    (budget : (Fintype.card I:ℝ)*((p.s:ℝ)*(p.g:ℝ)) ≤ 1)
+    (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hy : ∀ j, mass p.g (tracked p idx j) ≤ 1)
+    (hp0 : 0 ≤ phat) (hp1 : phat ≤ 1/2) (hk : 0 ≤ κ) (hk' : κ < 1/4) (hp : |phat-P x| ≤ κ)
+    (ha : ∀ j, |(p.retain j:ℝ)-coefficient x (mass p.g (tracked p idx j))| ≤ 2*κ)
+    (hR : ∀ j, 0 ≤ (p.tail j:ℝ))
+    (hK : |(p.intercept:ℝ)-(1+m (x*Real.exp (-(p.s:ℝ))))| ≤ κ)
+    (hB : |(p.slope:ℝ)-B (x*Real.exp (-(p.s:ℝ)))| ≤ κ) :
+    let μ := edgeLaw G.marginal G.marginal_nonneg G.marginal_le_one
+    let z := p.choose.1
+    let C := ∑ j, cost p.g (dAt p idx j) (tracked p idx j)
+    ∃ ω, 0 < μ.weight ω ∧ vector idx ω z=p.choose.2 ∧
+      totalChange x p.s p.g (wAt p idx) loc cli (tracked p idx) (fun j => (p.cap j:ℝ))
+        (fun j => (p.retain j:ℝ)) (fun j => (p.tail j:ℝ)) ω (z.map idx) ≤ ((p.s:ℝ)*(B x*(p.g:ℝ)+14*κ)+(6+4*(Fintype.card I:ℝ)*(p.g:ℝ))*(p.s:ℝ)^2+4*κ)*C := by
+  let y := x*Real.exp (-(p.s:ℝ))
+  let C := ∑ j, PhysicalPotential.cost p.g (dAt p idx j) (tracked p idx j)
+  let actual := totalChange x p.s p.g (wAt p idx) loc cli (tracked p idx)
+    (fun j => (p.cap j:ℝ)) (fun j => (p.retain j:ℝ)) (fun j => (p.tail j:ℝ))
+  have heq (ω z) : actual ω (Option.map idx z) = change p idx x y ω z := by
+    simp only [actual,totalChange,change,hd,y,ControllerBinding.post]
+  have hn : (Fintype.card (Fin N):ℝ)*((p.s:ℝ)*(p.g:ℝ)) ≤ 1 := by
+    rw [Fintype.card_congr idx]; exact budget
+  let ν := pivotLaw (Fin N) p.s p.g hs hg.le hn
+  have hweights (z) : ν.weight z=(p.probability z:ℝ) := by
+    cases z <;> simp [ν,pivotLaw,Data.probability]
+  have hnon (z) : 0 ≤ p.probability z := by exact_mod_cast (hweights z) ▸ ν.nonneg z
+  have hd' (j i) : 0 ≤ p.d j i := by
+    have hh := (hd j (idx i)) ▸ (dist_nonneg : 0 ≤ dist (cli j) (loc (idx i)))
+    simpa [dAt] using hh
+  have hcost (ω : Bits I) (z : Option (Fin N)) :
+      |((p.source z).value (vector idx ω z):ℝ) - old p idx x - actual ω (z.map idx)| ≤ 2*κ*C := by
+    rw [heq]
+    exact UFL.ProxyDeviation.error p idx ω z x y κ (by exact_mod_cast hg.le) hd' hy hk hK hB
+  obtain ⟨ω,hω,_,he,hscore⟩ := selected idx G.marginal hq G.marginal_nonneg G.marginal_le_one
+    hnon ν hweights (fun ω z => actual ω (z.map idx)) (2*κ*C) (old p idx x)
+    hcost
+  have hm := mean_step G (wAt p idx) cli (tracked p idx) (fun j => (p.cap j:ℝ))
+    (fun j => (p.retain j:ℝ)) (fun j => (p.tail j:ℝ)) x p.s κ (2*κ) hg hs budget
+    hx0 hx1 hy hp0 hp1 hk hk' hp ha hR
+  have hmean : mean (edgeLaw G.marginal G.marginal_nonneg G.marginal_le_one) ν
+      (fun ω z => actual ω (z.map idx)) =
+      mean (edgeLaw G.marginal G.marginal_nonneg G.marginal_le_one) (pivotLaw I p.s p.g hs hg.le budget) actual :=
+    congrArg _ (funext fun ω => pivot_map idx p.s p.g hs hg.le hn budget (actual ω))
+  rw [hmean] at hscore
+  change _ ≤ _*∑ j, _ at hm
+  simp only [hd] at hm
+  refine ⟨ω,hω,he,?_⟩
+  change actual ω _ ≤ _*C
+  change _ ≤ _*C at hm
+  linarith only [hscore,hm]
+
+end
+end UFL.ControlledStep

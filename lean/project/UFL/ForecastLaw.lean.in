@@ -1,0 +1,76 @@
+import UFL.RowMoments
+import UFL.Drift
+
+/-! The exact rational score used by the fast controller is the expectation
+under the same product law used by the physical one-pivot proof. The bridge
+only needs first and off-diagonal second moments. -/
+namespace UFL.ForecastLaw
+open UFL.DeRand UFL.Drift {{dependency_root}}.MetricKMedian
+
+noncomputable section
+variable {I : Type*} [Fintype I] [DecidableEq I] {n : ℕ}
+
+def surviveR (ω : Bits I) (h i : I) : ℝ := 1-bit (ω (h,i))
+def surviveQ (ω : Bits I) (h i : I) : ℚ := if ω (h,i) then 0 else 1
+
+@[simp] theorem cast_survive (ω : Bits I) (h i : I) :
+    (surviveQ ω h i:ℝ) = surviveR ω h i := by
+  cases he : ω (h,i) <;> simp [surviveQ,surviveR,bit,he]
+
+theorem expected_survive (q : I → I → ℝ) (h0 : ∀ h i, 0 ≤ q h i) (h1 : ∀ h i, q h i ≤ 1)
+    (h i : I) : (edgeLaw q h0 h1).expect (fun ω => surviveR ω h i) = 1-q h i := by
+  simp only [surviveR,FiniteLaw.expect_sub,FiniteLaw.expect_const]
+  rw [← edge_first q h0 h1 h i]
+  simp only [edge_graph]
+
+theorem expected_pair (q : I → I → ℝ) (h0 : ∀ h i, 0 ≤ q h i) (h1 : ∀ h i, q h i ≤ 1)
+    (h i j : I) (hne : i ≠ j) : (edgeLaw q h0 h1).expect
+      (fun ω => surviveR ω h i * surviveR ω h j) = (1-q h i)*(1-q h j) := by
+  let μ := edgeLaw q h0 h1
+  have hf (k) : μ.expect (fun ω => bit (ω (h,k))) = q h k := by
+    simpa only [edge_graph] using edge_first q h0 h1 h k
+  have hp : μ.expect (fun ω => bit (ω (h,i))*bit (ω (h,j))) = q h i*q h j := by
+    simpa only [edge_graph] using edge_pair q h0 h1 h i j hne
+  have eq (ω:Bits I) : surviveR ω h i * surviveR ω h j =
+      1-bit (ω (h,i))-bit (ω (h,j))+bit (ω (h,i))*bit (ω (h,j)) := by
+    unfold surviveR; ring
+  change μ.expect _ = _
+  simp_rw [eq,FiniteLaw.expect_add,FiniteLaw.expect_sub,FiniteLaw.expect_const,hf,hp]
+  ring
+
+theorem atom_mean (q : I → I → ℝ) (h0 : ∀ h i, 0 ≤ q h i) (h1 : ∀ h i, q h i ≤ 1)
+    (h : I) (ix : Fin n ↪ I) (marginal : Vector n)
+    (hm : ∀ k, (marginal k : ℝ)=1-q h (ix k)) (atom : Atom n) :
+    (edgeLaw q h0 h1).expect (fun ω =>
+      (atomValue (fun k => surviveQ ω h (ix k)) atom : ℝ)) = (atomValue marginal atom:ℝ) := by
+  cases atom with
+  | constant => simp [atomValue,FiniteLaw.expect_const]
+  | one i => simpa only [atomValue,cast_survive,hm] using expected_survive q h0 h1 h (ix i)
+  | two i j =>
+    by_cases he : i=j
+    · subst j
+      simpa [atomValue,cast_survive,hm] using expected_survive q h0 h1 h (ix i)
+    · simp only [atomValue,if_neg he,Rat.cast_mul,cast_survive,hm]
+      exact expected_pair q h0 h1 h (ix i) (ix j) (fun hh => he (ix.injective hh))
+
+theorem forecast_mean (q : I → I → ℝ) (h0 : ∀ h i, 0 ≤ q h i) (h1 : ∀ h i, q h i ≤ 1)
+    (h : I) (ix : Fin n ↪ I) (marginal : Vector n)
+    (hm : ∀ k, (marginal k : ℝ)=1-q h (ix k)) (terms : List (Term n)) :
+    (edgeLaw q h0 h1).expect (fun ω =>
+      (forecast (fun k => surviveQ ω h (ix k)) terms : ℝ)) = (forecast marginal terms:ℝ) := by
+  induction terms with
+  | nil => simp [forecast,FiniteLaw.expect_const]
+  | cons t ts ih =>
+    simp only [forecast,Rat.cast_add,Rat.cast_mul,FiniteLaw.expect_add,FiniteLaw.expect_mul,
+      atom_mean q h0 h1 h ix marginal hm,ih]
+
+theorem fast_mean (q : I → I → ℝ) (h0 : ∀ h i, 0 ≤ q h i) (h1 : ∀ h i, q h i ≤ 1)
+    (h : I) (ix : Fin n ↪ I) (s : InputSource n)
+    (hm : ∀ k, (s.survival k : ℝ)=1-q h (ix k)) :
+    (edgeLaw q h0 h1).expect (fun ω =>
+      (s.value (fun k => surviveQ ω h (ix k)) : ℝ)) = (s.value s.survival:ℝ) := by
+  simp only [fast_input_value]
+  exact forecast_mean q h0 h1 h ix s.survival hm _
+
+end
+end UFL.ForecastLaw

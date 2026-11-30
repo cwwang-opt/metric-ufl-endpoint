@@ -1,0 +1,267 @@
+import UFL.TaperHeight
+
+/-! A list implementation of the upstream complete taper search. It can retain
+    duplicate knots and candidates, so no deduplication or enumeration of a
+    numerical height range is required. -/
+
+namespace UFL.TaperScan
+
+open {{dependency_root}}.MetricKMedian.Taper Finset UFL.ScoreBits UFL.TaperHeight
+
+variable {I : Type*} [Fintype I]
+
+def knots (P : ℚ) (d : I → ℚ) (sites : List I) : List ℚ :=
+  0 :: upper d :: (sites.map (fun i ↦ (1-P)/d i) ++ sites.map (fun i ↦ 1/d i))
+
+def pairRoot (g P : ℚ) (d : I → ℚ) (a b : ℚ) : ℚ :=
+  let t := (a+b)/2
+  (A P d t-1/g)/B P d t
+
+def trials (g P : ℚ) (d : I → ℚ) (sites : List I) : List ℚ :=
+  let ks := knots P d sites
+  ks ++ ks.flatMap (fun a ↦ ks.map (pairRoot g P d a))
+
+theorem knots_mem (P : ℚ) (d : I → ℚ) (sites : List I) (h : ∀ i, i ∈ sites) (q : ℚ) :
+    q ∈ knots P d sites ↔ q ∈ breakpoints P d := by
+  simp [knots,breakpoints,h]
+
+theorem trials_mem (g P : ℚ) (d : I → ℚ) (sites : List I) (h : ∀ i, i ∈ sites) (q : ℚ) :
+    q ∈ trials g P d sites ↔ q ∈ candidates g P d := by
+  classical
+  simp only [trials,List.mem_append,knots_mem P d sites h,candidates,Finset.mem_union]
+  apply or_congr_right
+  constructor
+  · intro ht
+    obtain ⟨a,ha,ht⟩ := List.mem_flatMap.mp ht
+    obtain ⟨b,hb,he⟩ := List.mem_map.mp ht
+    exact Finset.mem_image.mpr ⟨(a,b),Finset.mem_product.mpr
+      ⟨(knots_mem _ _ _ h _).mp ha,(knots_mem _ _ _ h _).mp hb⟩,he⟩
+  · intro ht
+    obtain ⟨⟨a,b⟩,hp,he⟩ := Finset.mem_image.mp ht
+    obtain ⟨ha,hb⟩ := Finset.mem_product.mp hp
+    exact List.mem_flatMap.mpr ⟨a,(knots_mem _ _ _ h _).mpr ha,
+      List.mem_map.mpr ⟨b,(knots_mem _ _ _ h _).mpr hb,he⟩⟩
+
+def best (g P : ℚ) (d : I → ℚ) : List ℚ → ℚ
+  | [] => 0
+  | q :: qs =>
+    let rest := best g P d qs
+    if 0 < q ∧ rationalMass g P d q=1 then max q rest else rest
+
+def run (g P : ℚ) (d : I → ℚ) (sites : List I) : ℚ := best g P d (trials g P d sites)
+
+private theorem best_spec (g P : ℚ) (d : I → ℚ) (qs : List ℚ) :
+    let r := best g P d qs
+    (r=0 ∨ (r ∈ qs ∧ 0<r ∧ rationalMass g P d r=1)) ∧
+      ∀ q ∈ qs, 0<q → rationalMass g P d q=1 → q ≤ r := by
+  induction qs with
+  | nil => simp [best]
+  | cons q qs ih =>
+    obtain ⟨hi,hall⟩ := ih
+    simp only [best]
+    by_cases good : 0<q ∧ rationalMass g P d q=1
+    · simp only [good]
+      constructor
+      · rcases le_total (best g P d qs) q with he | he
+        · rw [max_eq_left he]; exact Or.inr ⟨by simp,good⟩
+        · rw [max_eq_right he]; exact hi.imp id (fun hz ↦ ⟨List.mem_cons_of_mem _ hz.1,hz.2⟩)
+      · intro x hx hp hr
+        rcases List.mem_cons.mp hx with he | he
+        · subst x; exact le_max_left _ _
+        · exact (hall x he hp hr).trans (le_max_right _ _)
+    · simp only [good,ite_false]
+      constructor
+      · exact hi.imp id (fun hz ↦ ⟨List.mem_cons_of_mem _ hz.1,hz.2⟩)
+      · intro x hx hp hr
+        rcases List.mem_cons.mp hx with he | he
+        · subst x; exact False.elim (good ⟨hp,hr⟩)
+        · exact hall x he hp hr
+
+/-- Equality even for inputs for which the upstream construction returns zero.
+    Thus `inverseRadius_spec` transfers its global maximality in feasible cases. -/
+theorem run_eq (g P : ℚ) (d : I → ℚ) (sites : List I) (h : ∀ i, i ∈ sites) :
+    run g P d sites = inverseRadius g P d := by
+  classical
+  let ts := trials g P d sites
+  have ha := best_spec g P d ts
+  change best g P d ts = _
+  unfold inverseRadius
+  split
+  · next hn =>
+      let m := (rootCandidates g P d).max' hn
+      have hm : m ∈ rootCandidates g P d := Finset.max'_mem _ _
+      have hh := Finset.mem_filter.mp hm
+      apply le_antisymm
+      · rcases ha.1 with hz | hz
+        · rw [hz]; exact hh.2.1.le
+        · apply Finset.le_max'
+          exact Finset.mem_filter.mpr ⟨(trials_mem g P d sites h _).mp hz.1,hz.2⟩
+      · exact ha.2 m ((trials_mem g P d sites h _).mpr hh.1) hh.2.1 hh.2.2
+  · next hn =>
+      rcases ha.1 with hz | hz
+      · exact hz
+      · exact False.elim (hn ⟨_,Finset.mem_filter.mpr ⟨(trials_mem g P d sites h _).mp hz.1,hz.2⟩⟩)
+
+theorem visits (g P : ℚ) (d : I → ℚ) (sites : List I) :
+    (trials g P d sites).length = (2*sites.length+2)+(2*sites.length+2)^2 := by
+  let ks := knots P d sites
+  have hk : ks.length = 2*sites.length+2 := by dsimp [ks,knots]; simp; omega
+  have aux (ds : List ℚ) : (ds.flatMap (fun a ↦ ks.map (pairRoot g P d a))).length = ds.length*ks.length := by
+    induction ds with
+    | nil => simp
+    | cons a ds ih => simp [ih,Nat.add_mul,Nat.add_comm]
+  change (ks ++ ks.flatMap (fun a ↦ ks.map (pairRoot g P d a))).length = _
+  rw [List.length_append,aux,hk,pow_two]
+
+theorem full_correct (g P : ℚ) (d : I → ℚ) (sites : List I) (hs : ∀ i, i ∈ sites)
+    (b : ℕ) (hg : Fits g b) (hP : Fits P b) (hd : ∀ i, Fits (d i) b)
+    (hg0 : 0 < (g:ℝ)) (hp0 : 0 < (P:ℝ)) (hp1 : (P:ℝ) ≤ 1/2)
+    (hd0 : ∀ i, 0 ≤ d i) (htotal : 1 ≤ ∑ _i : I, (g:ℝ))
+    (hcol : colocatedMass g (fun i => (d i:ℝ)) < 1) :
+    let r := run g P d sites
+    0 < r ∧ rationalMass g P d r = 1 ∧
+      (∀ u : ℝ, 1 ≤ mass g P (fun i ↦ (d i:ℝ)) u → u ≤ (r:ℝ)) ∧
+      Fits r (candidateBits (Fintype.card I) b) := by
+  rw [run_eq g P d sites hs]
+  exact complete_root_bits g P d b hg hP hd hg0 hp0 hp1 hd0 htotal hcol
+
+/-- Compute the inverse radius once per target and share it among its entries. -/
+def radiusAndColumn [LinearOrder I] (g P : ℚ) (d : I → ℚ) (own : Finset I)
+    (Δ : ℕ) (sites : List I) : ℚ × (I → ℚ) :=
+  if 1 ≤ rationalColocatedMass g d then (0,zeroMarginal d own Δ)
+  else let r := run g P d sites; (1/r,fun i ↦ rationalMarginal P (d i) r)
+
+theorem column_eq [LinearOrder I] (g P : ℚ) (d : I → ℚ) (own : Finset I)
+    (Δ : ℕ) (sites : List I) (hs : ∀ i, i ∈ sites) :
+    radiusAndColumn g P d own Δ sites = (rationalRadius g P d,sourceMarginals g P d own Δ) := by
+  by_cases h : 1 ≤ rationalColocatedMass g d <;>
+    simp [radiusAndColumn,rationalRadius,sourceMarginals,h,run_eq g P d sites hs]
+
+/-- The full output satisfies the upstream geometry, minimal-radius property,
+    and bit bounds simultaneously, including the colocated branch. -/
+theorem certified_column [LinearOrder I] (g P : ℚ) (d : I → ℚ) (own : Finset I)
+    (Δ b : ℕ) (sites : List I) (hs : ∀ i, i ∈ sites)
+    (hg : Fits g b) (hP : Fits P b) (hd : ∀ i, Fits (d i) b)
+    (hg0 : 0 < (g:ℝ)) (hunit : (g:ℝ)*(Δ:ℝ)=1)
+    (hp0 : 0 < (P:ℝ)) (hp1 : (P:ℝ) ≤ 1/2) (hd0 : ∀ i, 0 ≤ d i)
+    (htotal : 1 ≤ ∑ _i : I, (g:ℝ)) (hown : ∀ i ∈ own, d i=0) (hcard : own.card ≤ Δ) :
+    let col := radiusAndColumn g P d own Δ sites
+    let N := col.1
+    let q := col.2
+    (0 ≤ N ∧ (∀ i, 0 ≤ q i) ∧ (∀ i, q i ≤ 1) ∧
+{{dependency_lines 37 39}}
+      (∀ R : ℝ, 0 < R → 1 ≤ mass g P (fun i => (d i:ℝ)) (1/R) → (N:ℝ) ≤ R)) ∧
+      Fits N (candidateBits (Fintype.card I) b) ∧ ∀ i, Fits (q i) (marginalBits (Fintype.card I) b) := by
+  rw [column_eq g P d own Δ sites hs]
+  exact ⟨rational_data g P d own Δ hg0 hunit hp0 hp1 hd0 htotal hown hcard,
+    output_fits g P d own Δ b hg hP hd⟩
+
+/-! Instrument the affine coefficient comparisons in a trial. One arithmetic
+    operation or rational comparison costs one unit; the comparison's integer
+    operands are bounded by `TaperHeight.comparison_products`. -/
+
+def coeffEval (P d t : ℚ) : (ℚ × ℚ) × ℕ :=
+  if t*d ≤ 1-P then ((1,0),3)
+  else if 1 ≤ t*d then ((0,0),5)
+  else ((1/P,d/P),7)
+
+theorem coeff_eval_spec (P d t : ℚ) : (coeffEval P d t).1 = (aCoef P d t,bCoef P d t) ∧
+    (coeffEval P d t).2 ≤ 7 := by
+  by_cases hh : t*d ≤ 1-P <;> by_cases hm : 1 ≤ t*d <;> simp [coeffEval,aCoef,bCoef,hh,hm]
+
+def measuredPair (g P : ℚ) (d : I → ℚ) (a c : ℚ) : ℚ × ℕ :=
+  let t := (a+c)/2
+  let v := fun i ↦ coeffEval P (d i) t
+  let aa := ∑ i, (v i).1.1
+  let bb := ∑ i, (v i).1.2
+  ((aa-1/g)/bb, 5+∑ i, (2*(v i).2+2))
+
+theorem measured_pair_spec (g P : ℚ) (d : I → ℚ) (a c : ℚ) :
+    (measuredPair g P d a c).1 = pairRoot g P d a c ∧
+      (measuredPair g P d a c).2 ≤ 16*Fintype.card I+5 := by
+  let t := (a+c)/2
+  have hA (i : I) : (coeffEval P (d i) t).1.1 = aCoef P (d i) t :=
+    congrArg Prod.fst (coeff_eval_spec P _ _).1
+  have hB (i : I) : (coeffEval P (d i) t).1.2 = bCoef P (d i) t :=
+    congrArg Prod.snd (coeff_eval_spec P _ _).1
+  have hs : (∑ i, (2*(coeffEval P (d i) t).2+2)) ≤ ∑ _i : I, 16 := by
+    apply Finset.sum_le_sum; intro i _; have h := (coeff_eval_spec P (d i) t).2; omega
+  simp only [Finset.sum_const,Finset.card_univ,smul_eq_mul] at hs
+  change ((∑ i, (coeffEval P (d i) t).1.1)-1/g)/(∑ i, (coeffEval P (d i) t).1.2) = _ ∧ _
+  constructor
+  · simp only [hA,hB,pairRoot,A,B,t]
+  · change 5+∑ i, (2*(coeffEval P (d i) t).2+2) ≤ _; omega
+
+def measuredFilter (g P : ℚ) (d : I → ℚ) : List ℚ → ℚ × ℕ
+  | [] => (0,0)
+  | q :: qs =>
+    let rest := measuredFilter g P d qs
+    if 0<q then
+      let mass := ∑ i, g * min 1 (max (1-q*d i) 0 / P)
+      if mass=1 then (max q rest.1,rest.2+7*Fintype.card I+3)
+      else (rest.1,rest.2+7*Fintype.card I+2)
+    else (rest.1,rest.2+1)
+
+theorem measured_filter_spec (g P : ℚ) (d : I → ℚ) (qs : List ℚ) :
+    (measuredFilter g P d qs).1 = best g P d qs ∧
+      (measuredFilter g P d qs).2 ≤ qs.length*(7*Fintype.card I+3) := by
+  induction qs with
+  | nil => simp [measuredFilter,best]
+  | cons q qs ih =>
+    by_cases hp : 0<q <;> by_cases hm : rationalMass g P d q=1
+    all_goals
+      have h := hm
+      unfold rationalMass rationalMarginal at h
+      simp [measuredFilter,best,hp,hm,h,ih.1,Nat.add_mul]; omega
+
+/-- Candidate generation and validation under a list implementation. Building
+    knots costs at most `5*N+1` operations (upper sum and both families of
+    ratios). `sites` covers all N indices exactly once. -/
+def scanCost (N : ℕ) :=
+  let H := 2*N+2
+  (5*N+1) + H^2*(16*N+5) + (H+H^2)*(7*N+3)
+
+private theorem list_sum_le (xs : List α) (f : α → ℕ) (k : ℕ) (hf : ∀ x ∈ xs, f x ≤ k) :
+    (xs.map f).sum ≤ xs.length*k := by
+  induction xs with
+  | nil => simp
+  | cons a xs ih =>
+    have a₀ := hf a (by simp)
+    have t := ih (fun y h ↦ hf y (List.mem_cons_of_mem _ h))
+    simp only [List.map_cons,List.sum_cons,List.length_cons,Nat.add_mul,Nat.one_mul]; omega
+
+theorem counted_scan (g P : ℚ) (d : I → ℚ) (sites : List I)
+    (hsize : sites.length = Fintype.card I) :
+    (5*sites.length+1) + ((knots P d sites).map fun a ↦ ((knots P d sites).map fun c ↦
+      (measuredPair g P d a c).2).sum).sum + (measuredFilter g P d (trials g P d sites)).2 ≤
+      scanCost (Fintype.card I) := by
+  let ks := knots P d sites
+  let N := Fintype.card I
+  let H := 2*N+2
+  have hk : ks.length = H := by simp [ks,knots,H,N,←hsize]; omega
+  have hp (a : ℚ) : (ks.map (fun c ↦ (measuredPair g P d a c).2)).sum ≤ ks.length*(16*N+5) :=
+    list_sum_le _ _ _ (fun c _ ↦ (measured_pair_spec g P d a c).2)
+  have hpair := list_sum_le ks (fun a ↦ (ks.map (fun c ↦ (measuredPair g P d a c).2)).sum)
+    (ks.length*(16*N+5)) (fun a _ ↦ hp a)
+  rw [hk,←Nat.mul_assoc,←sq] at hpair
+  have hf := (measured_filter_spec g P d (trials g P d sites)).2
+  rw [visits,hsize] at hf
+  have res := Nat.add_le_add (Nat.add_le_add_left hpair (5*N+1)) hf
+  simpa [ks,H,N,hsize,scanCost] using res
+
+namespace Examples
+
+private def flat (i : Fin 3) : ℚ := if i = 0 then 0 else if i = 1 then 1 else 9
+private def interior (i : Fin 3) : ℚ := if i = 0 then 0 else 1
+private def colocated (i : Fin 3) : ℚ := if i = 2 then 7 else 0
+
+#guard run (1/2) (1/2) flat (List.finRange 3) = 1/2
+#guard run (1/2) (1/2) interior (List.finRange 3) = 3/4
+#guard (radiusAndColumn (1/2) (1/2) colocated {0} 2 (List.finRange 3)).1 = 0
+#guard (radiusAndColumn (1/2) (1/2) colocated {0} 2 (List.finRange 3)).2 0 = 1
+#guard (radiusAndColumn (1/2) (1/2) colocated {0} 2 (List.finRange 3)).2 1 = 1
+#guard (radiusAndColumn (1/2) (1/2) colocated {0} 2 (List.finRange 3)).2 2 = 0
+
+end Examples
+
+end UFL.TaperScan

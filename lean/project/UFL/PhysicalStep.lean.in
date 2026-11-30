@@ -1,0 +1,109 @@
+import {{dependency_root}}.Combinatorics.KMedian.Process.BackupInvariant
+
+/-! Physical active copy slots after a single pivot. This module does not
+require a graph to contain a fixed number of incoming Bernoulli edges. -/
+
+namespace UFL.PhysicalStep
+open Finset {{dependency_root}}.MetricKMedian {{dependency_root}}.MetricKMedian.CopyState
+
+noncomputable section
+variable {F X : Type*} [DecidableEq F] [Fintype F] [PseudoMetricSpace X] {Δ : ℕ}
+variable (A : Finset (Copy (F := F) Δ))
+
+def erased (row : A → Bool) : Finset (Copy (F := F) Δ) :=
+  (univ.filter (fun i : A => row i = true)).image Subtype.val
+
+omit [Fintype F] in
+@[simp] theorem erased_mem (row : A → Bool) (i : A) : i.val ∈ erased A row ↔ row i = true := by
+  classical
+  simp [erased]
+
+def pivotNext (h : A) (row : A → Bool) :=
+  next Δ A (erased A row) {h.val.1}
+
+omit [Fintype F] in
+theorem pivot_mass (h : A) (row : A → Bool) {g : ℝ} (hg : 0 ≤ g) (hunit : g * (Δ:ℝ) = 1)
+    (hm : 1 ≤ PhysicalPotential.mass g A) :
+    1 ≤ PhysicalPotential.mass g (pivotNext A h row) :=
+  next_mass_at_least_one Δ _ _ _ hg hunit hm (fun _ => singleton_nonempty _)
+
+/-- Strictly positive marginal entries outside a full same-facility group are impossible. -/
+theorem positive_same (loc : F → X) {g P : ℝ}
+    (D : Taper.GraphData Δ g P (fun i : A => loc i.val.1) (own Δ A))
+    (i h : A) (hi : i.val.1 ∈ integral Δ A) (hp : 0 < D.marginal h i) : h.val.1 = i.val.1 := by
+  classical
+  by_contra hn
+  have hh : h ∉ own Δ A i := by simpa using hn
+  have ho : ∑ k ∈ own Δ A i, D.marginal k i = (Δ:ℝ) := by
+    calc
+      _ = ∑ _k ∈ own Δ A i, (1:ℝ) := sum_congr rfl (fun k hk => D.own_certain i k hk)
+      _ = _ := by simp [own_card_integral Δ A i hi]
+  have hs := sum_le_sum_of_subset_of_nonneg
+    (show insert h (own Δ A i) ⊆ univ from subset_univ _)
+    (fun k _ _ => D.marginal_nonneg k i)
+  rw [sum_insert hh, ho, D.incoming_count] at hs
+  linarith
+
+theorem pivot_integral (h : A) (row : A → Bool)
+    (hattr : ∀ i : A, row i = true → i.val.1 ∈ integral Δ A → h.val.1 = i.val.1) :
+    integral Δ A ⊆ integral Δ (pivotNext A h row) := by
+  apply integral_persists
+  intro i hi hie hiq
+  let t : A := ⟨i,hi⟩
+  exact mem_singleton.mpr (hattr t ((erased_mem A row t).mp hie) hiq).symm
+
+theorem weighted_next (h : A) (row : A → Bool) (w : F → ℝ) (g : ℝ)
+    (hunit : g*(Δ:ℝ)=1) (hforced : ∀ i : A, i.val.1=h.val.1 → row i=true) :
+    (∑ a ∈ pivotNext A h row, g*w a.1) =
+      (∑ a ∈ A \ erased A row, g*w a.1) + w h.val.1 := by
+  classical
+  have hd : Disjoint (A \ erased A row) (resets Δ {h.val.1}) := by
+    apply disjoint_left.mpr
+    intro a ha hb
+    obtain ⟨haA,hne⟩ := mem_sdiff.mp ha
+    let i : A := ⟨a,haA⟩
+    have he : a.1 = h.val.1 := by simpa using hb
+    exact hne ((erased_mem A row i).mpr (hforced i he))
+  rw [pivotNext, next, sum_union hd]
+  congr 1
+  have hr : resets Δ {h.val.1} = slots Δ h.val.1 := by ext a; simp
+  rw [hr]
+  calc
+    _ = ∑ _a ∈ slots Δ h.val.1, g*w h.val.1 := by
+      apply sum_congr rfl
+      intro a ha
+      rw [(mem_slots _ _ _).mp ha]
+    _ = _ := by simp [nsmul_eq_mul]; nlinarith only [congrArg (fun x:ℝ => x*w h.val.1) hunit]
+
+/-- If a formerly unserved client's initial ball loses a physical slot, the
+chosen facility is close and stays in the full-facility set. -/
+theorem backup_step (h : A) (row : A → Bool) (loc : F → X) (j : X)
+    {g P R : ℝ} (D : Taper.GraphData Δ g P (fun i : A => loc i.val.1) (own Δ A))
+    (S : Finset (Copy (F := F) Δ))
+    (hg : 0 ≤ g) (hp : 0 < P) (hp1 : P ≤ 1/2) (hR : 0 ≤ R)
+    (hcard : PhysicalPotential.mass g S = 1) (hd : ∀ i ∈ S, dist j (loc i.1) ≤ R)
+    (support : ∀ i : A, row i=true → 0 < D.marginal h i)
+    (persist : integral Δ A ⊆ integral Δ (pivotNext A h row))
+    (prior : (¬ ∃ f ∈ integral Δ A, dist j (loc f) ≤ 5*R) → S ⊆ A) :
+    (¬ ∃ f ∈ integral Δ (pivotNext A h row), dist j (loc f) ≤ 5*R) →
+      S ⊆ pivotNext A h row := by
+  intro hn
+  have hS := prior (fun ⟨f,hf,hfd⟩ => hn ⟨f,persist hf,hfd⟩)
+  intro i hi
+  by_cases he : i ∈ erased A row
+  · let t : A := ⟨i,hS hi⟩
+    have hlocal : t ∈ localSet A S := (mem_localSet A S t).mpr hi
+    have hm : ((localSet A S).card:ℝ)*g=1 := by
+      rw [mul_comm, ← PhysicalPotential.mass, localSet_mass A S hS, hcard]
+    have hnear := Taper.backup_source_close (fun k : A => loc k.val.1) j
+      (localSet A S) D.radius D.marginal hg hp hp1 hR hm
+      (fun k hk => hd _ ((mem_localSet A S k).mp hk)) D.radius_nonneg D.marginal_nonneg
+      (fun k _ => D.minimal k) D.upper hlocal (support t ((erased_mem A row t).mp he))
+    have hreset := reset_integral Δ A (erased A row) {h.val.1} (mem_singleton_self _)
+    exact False.elim (hn ⟨h.val.1,hreset,hnear⟩)
+  · exact mem_union_left _ (mem_sdiff.mpr ⟨hS hi,he⟩)
+
+end
+end UFL.PhysicalStep
+
+#print axioms UFL.PhysicalStep.backup_step

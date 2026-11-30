@@ -1,0 +1,101 @@
+import UFL.BoundaryRepeated
+import UFL.BoundaryGreedy
+import UFL.ExecTerminal
+import UFL.ExecPrepare
+
+/-! Terminal and output leaf procedures with actual return values and scalar-query counts. -/
+
+namespace UFL.BoundaryLeaves
+open Finset UFL.BoundaryMeter UFL.BoundaryRanks UFL.BoundaryGreedy
+open {{dependency_root}}.MetricKMedian.CopyState
+
+variable {m n D : ℕ}
+
+def representative (w : Fin m → ℚ) (B : Fin n → Finset (Fin m)) (hb : ∀ j,(B j).Nonempty) (j : Fin n) :=
+  BoundaryRepeated.rankSearch w Fin.val Fin.val_injective (B j) (hb j)
+
+theorem rep_profile (w : Fin m → ℚ) (B : Fin n → Finset (Fin m)) (hb : ∀ j,(B j).Nonempty) (j : Fin n) :
+    (representative w B hb j).value=ExecPacking.rep w B hb j ∧
+      (representative w B hb j).ticks ≤ m*(2*m+2) := by
+  have hc : (B j).card ≤ m := by simpa using (B j).card_le_univ
+  exact ⟨BoundaryRepeated.search_eq ..,(BoundaryRepeated.search_ticks w Fin.val Fin.val_injective (B j) (hb j)).trans
+    (Nat.mul_le_mul hc (by omega))⟩
+
+def assign (d : Fin n → Fin m → ℚ) (O : Finset (Fin m)) (ho : O.Nonempty) (j : Fin n) :=
+  BoundaryRepeated.rankSearch (d j) Fin.val Fin.val_injective O ho
+
+theorem assign_profile (d : Fin n → Fin m → ℚ) (O : Finset (Fin m)) (ho : O.Nonempty) (j : Fin n) :
+    (assign d O ho j).value=ExecTerminal.assignment d O ho j ∧ (assign d O ho j).ticks ≤ m*(2*m+2) := by
+  have hc : O.card ≤ m := by simpa using O.card_le_univ
+  exact ⟨BoundaryRepeated.search_eq ..,(BoundaryRepeated.search_ticks (d j) Fin.val Fin.val_injective O ho).trans
+    (Nat.mul_le_mul hc (by omega))⟩
+
+/-- One tick for each radius comparison with an original distance at a tested integral site. -/
+def unserved (d : Fin n → Fin m → ℚ) (R : Fin n → ℚ) (Q : Finset (Fin m)) : Work (Finset (Fin n)) :=
+  let xs := items Fin.val Fin.val_injective Q
+  let t := keep (fun j ↦ checkAll (call (fun i ↦ decide (¬d j i ≤ 5*R j))) xs) (List.finRange n)
+  ⟨t.value.toFinset,t.ticks⟩
+
+theorem unserved_eq (d : Fin n → Fin m → ℚ) (R : Fin n → ℚ) (Q : Finset (Fin m)) :
+    (unserved d R Q).value=ExecPacking.unserved d R Q := by
+  ext j
+  simp [unserved,ExecPacking.unserved,keep_mem,all_value,items_mem,call]
+
+theorem unserved_budget (d : Fin n → Fin m → ℚ) (R : Fin n → ℚ) (Q : Finset (Fin m)) :
+    (unserved d R Q).ticks ≤ n*m := by
+  let xs := items Fin.val Fin.val_injective Q
+  have hc : Q.card ≤ m := by simpa using Q.card_le_univ
+  have h j : (checkAll (call (fun i ↦ decide (¬d j i ≤ 5*R j))) xs).ticks ≤ m := by
+    have hh := all_ticks (call (fun i ↦ decide (¬d j i ≤ 5*R j))) xs 1 (fun _ ↦ le_refl _)
+    simp only [xs,items_length,Nat.mul_one] at hh
+    exact hh.trans hc
+  simpa only [unserved,List.length_finRange] using keep_ticks _ (List.finRange n) m h
+
+/-- One tick for equality of two original slot identities. -/
+def slotMem (A : Finset (Fin m × Fin D)) (a : Fin m × Fin D) : Work Bool :=
+  let xs := items ExecPrepare.code ExecPrepare.code_inj A
+  let r := checkAll (call (fun i ↦ decide (a ≠ i))) xs
+  ⟨!r.value,r.ticks⟩
+
+theorem slotMem_spec (A : Finset (Fin m × Fin D)) (a : Fin m × Fin D) :
+    (slotMem A a).value=true ↔ a∈A := by
+  let xs := items ExecPrepare.code ExecPrepare.code_inj A
+  let r := checkAll (call (fun i ↦ decide (a≠i))) xs
+  have hr : r.value=true ↔ a∉A := by
+    rw [show r.value=true ↔ ∀ i∈xs, (call (fun j ↦ decide (a≠j)) i).value=true from all_value ..]
+    simp only [xs,items_mem,call,decide_eq_true_eq]
+    constructor
+    · intro h ha; exact h a ha rfl
+    · rintro h i hi e; exact h (e.symm ▸ hi)
+  change (!r.value)=true ↔ a∈A
+  cases h : r.value <;> simp_all
+
+theorem slotMem_ticks (A : Finset (Fin m × Fin D)) (a : Fin m × Fin D) : (slotMem A a).ticks ≤ A.card := by
+  simpa only [slotMem,items_length,Nat.mul_one] using all_ticks (call (fun i ↦ decide (a≠i)))
+    (items ExecPrepare.code ExecPrepare.code_inj A) 1 (fun _ ↦ le_refl _)
+
+def full (A : Finset (Fin m × Fin D)) (i : Fin m) := checkAll (fun a ↦ slotMem A (i,a)) (List.finRange D)
+
+theorem full_spec (A : Finset (Fin m × Fin D)) (i : Fin m) :
+    (full A i).value=true ↔ slots D i ⊆ A := by
+  simp only [full,all_value,List.mem_finRange,true_implies,slotMem_spec]
+  constructor
+  · rintro h ⟨b,a⟩ ha
+    have e : b=i := (mem_slots D i (b,a)).mp ha
+    subst b; exact h a
+  · intro h a; exact h ((mem_slots D i (i,a)).mpr rfl)
+
+def integralSites (A : Finset (Fin m × Fin D)) : Work (Finset (Fin m)) :=
+  let r := keep (full A) (List.finRange m)
+  ⟨r.value.toFinset,r.ticks⟩
+
+theorem integral_profile (A : Finset (Fin m × Fin D)) :
+    (integralSites A).value=integral D A ∧ (integralSites A).ticks ≤ m*(D*A.card) := by
+  constructor
+  · ext i; simp [integralSites,integral,keep_mem,full_spec]
+  · have h i : (full A i).ticks ≤ D*A.card := by
+      simpa only [full,List.length_finRange] using all_ticks (fun a ↦ slotMem A (i,a))
+        (List.finRange D) A.card (fun a ↦ slotMem_ticks A (i,a))
+    simpa only [integralSites,List.length_finRange] using keep_ticks (full A) (List.finRange m) _ h
+
+end UFL.BoundaryLeaves

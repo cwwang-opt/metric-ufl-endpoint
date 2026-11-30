@@ -1,0 +1,190 @@
+{
+  "family": "Prime projective planes, distinct positive fees",
+  "runs": [
+    {
+      "q": 7,
+      "facilities": 57,
+      "clients": 57,
+      "fractions_per_incident_edge": "1/8",
+      "distinct_fees": 57,
+      "min_fee": "18447311456339771521/1051464412201444442112000",
+      "max_fee": "33023/1867776000",
+      "fractional_facility_cost": "26315433342651282227/210292882440288888422400",
+      "fractional_connection_cost": "57",
+      "exact_lp": "11986720614529809291359027/210292882440288888422400",
+      "exact_ip": "29966809606775055476326403/525732206100722221056000",
+      "optimal_sites": [
+        0,
+        7,
+        14,
+        21,
+        28,
+        35,
+        42,
+        49
+      ],
+      "brute_force_optimum_checked": false,
+      "theorem_grid": 8796093022208,
+      "nominal_rounds": 8028012000000,
+      "step_size": "1/118059000000",
+      "scale": "13336885/8388608",
+      "target_interval": [
+        "560040434746342072962197502797440375295690063340960099823/5660436788591588648646525597220975005286436532387840000",
+        "140588662854711904679532195697788656059712941145364504049/1420956755813797563657680855063182869377985722449920000"
+      ],
+      "eta": "1/58000",
+      "impossible_opening_sizes": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "first_weak_certificate": 6,
+      "history": [
+        {
+          "step": 0,
+          "open_sites": [
+            0
+          ],
+          "open_cost": "18447311456339771521/1051464412201444442112000",
+          "connection_cost": "155",
+          "total_cost": "162977002338535344867131521/1051464412201444442112000",
+          "weighted_cost": "273430055383092658695554803346417/1764064555981666891731252019200",
+          "weak_bound_proved": false,
+          "strict_failure_proved": true
+        },
+        {
+          "step": 1,
+          "open_sites": [
+            0
+          ],
+          "open_cost": "18447311456339771521/1051464412201444442112000",
+          "connection_cost": "155",
+          "total_cost": "162977002338535344867131521/1051464412201444442112000",
+          "weighted_cost": "273430055383092658695554803346417/1764064555981666891731252019200",
+          "weak_bound_proved": false,
+          "strict_failure_proved": true,
+          "pivot_site": 0,
+          "physical_bits_fixed": 61572863475704,
+          "candidate_pivot_classes": 65
+        },
+        {
+          "step": 2,
+          "open_sites": [
+            0,
+            56
+          ],
+          "open_cost": "37037607768171757697/1051464412201444442112000",
+          "connection_cost": "141",
+          "total_cost": "148256519158011434509549697/1051464412201444442112000",
+          "weighted_cost": "248733201186678127576785065257969/1764064555981666891731252019200",
+          "weak_bound_proved": false,
+          "strict_failure_proved": true,
+          "pivot_site": 56,
+          "physical_bits_fixed": 60473348056495,
+          "candidate_pivot_classes": 64
+        },
+        {
+          "step": 3,
+          "open_sites": [
+            0,
+            1,
+            56
+          ],
+          "open_cost": "55484923657188327811/1051464412201444442112000",
+          "connection_cost": "127",
+          "total_cost": "133536035834507101336551811/1051464412201444442112000",
+          "weighted_cost": "224036346608880905189899277960147/1764064555981666891731252019200",
+          "weak_bound_proved": false,
+          "strict_failure_proved": true,
+          "pivot_site": 1,
+          "physical_bits_fixed": 59373620317038,
+          "candidate_pivot_classes": 57
+        },
+        {
+          "step": 4,
+          "open_sites": [
+            0,
+            1,
+            2,
+            56
+          ],
+          "open_cost": "73932248411558495111/1051464412201444442112000",
+          "connection_cost": "113",
+          "total_cost": "118815552511011633517151111/1051464412201444442112000",
+          "weighted_cost": "199339492031107330043295491863447/1764064555981666891731252019200",
+          "weak_bound_proved": false,
+          "strict_failure_proved": true,
+          "pivot_site": 2,
+          "physical_bits_fixed": 58274104897829,
+          "candidate_pivot_classes": 57
+        },
+        {
+          "step": 5,
+          "open_sites": [
+            0,
+            1,
+            2,
+            3,
+            56
+          ],
+          "open_cost": "92379590896635856783/1051464412201444442112000",
+          "connection_cost": "99",
+          "total_cost": "104095069187533896404944783/1051464412201444442112000",
+          "weighted_cost": "174642637453381049377255708168991/1764064555981666891731252019200",
+          "weak_bound_proved": false,
+          "strict_failure_proved": true,
+          "pivot_site": 3,
+          "physical_bits_fixed": 57174589478620,
+          "candidate_pivot_classes": 57
+        },
+        {
+          "step": 6,
+          "open_sites": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            56
+          ],
+          "open_cost": "110826968843127607199/1051464412201444442112000",
+          "connection_cost": "85",
+          "total_cost": "89374585864091620707127199/1051464412201444442112000",
+          "weighted_cost": "149945782875749357672343929279023/1764064555981666891731252019200",
+          "weak_bound_proved": true,
+          "strict_failure_proved": false,
+          "pivot_site": 4,
+          "physical_bits_fixed": 56075074059411,
+          "candidate_pivot_classes": 57
+        }
+      ],
+      "returned_sites": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        56
+      ],
+      "free_openings": [],
+      "augmentations": [
+        [
+          5,
+          "460015680338131943424000/576482777166266497"
+        ],
+        [
+          6,
+          "46001568033813194342400/57648720984306509"
+        ]
+      ],
+      "returned_cost": "59933619217490760626601983/1051464412201444442112000",
+      "exact_output_over_lp": "503643858970510593500857/503643723299571818964665",
+      "exact_output_over_opt": "8561945602498680089514569/8561945601935730136093258",
+      "wall_seconds": 17.188
+    }
+  ]
+}

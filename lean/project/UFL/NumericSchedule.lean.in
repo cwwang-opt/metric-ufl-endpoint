@@ -1,0 +1,41 @@
+import UFL.ClockCoefficients
+
+/-! All stages use the same rational precision. Direct Taylor evaluation at
+the clipped rational clock avoids exponentials on inputs larger than one. -/
+namespace UFL.NumericSchedule
+open UFL.ClockCoefficients UFL.Precision {{dependency_root}}.MetricKMedian.Analytic
+
+def degree (U T : ℕ) := 1000000*U*(T+1)^2
+def tolerance (U T : ℕ) : ℚ := 1/(10000*(U:ℚ)*(T+1))
+
+theorem numbers (U T r : ℕ) (hU : 0 < U) (hr : r ≤ T) (s : ℚ) (hs : 0 ≤ s) (hs1 : s ≤ 1) :
+    let n := degree U T
+    let c := clockRat n r s
+    let x := (Real.exp (-(s:ℝ)))^r
+    let k : ℝ := tolerance U T
+    |(slope n c:ℝ)-B x| ≤ k ∧ |(intercept n c:ℝ)-(A x-x*B x)| ≤ k ∧
+    |(taper n c:ℝ)-P x| ≤ k ∧ 0<taper n c ∧ taper n c ≤ 1/2 := by
+  let n := degree U T
+  let c := clockRat n r s
+  let x := (Real.exp (-(s:ℝ)))^r
+  have hn : 0<n := by dsimp [n,degree]; positivity
+  have hc : (c:ℝ) ∈ Set.Icc 0 1 := by
+    have hh : 0 ≤ min (1:ℚ) (max 0 (expRat n (-s))) := le_min (by norm_num) (le_max_left _ _)
+    have h1 := pow_le_one₀ hh (min_le_left _ _) (n:=r)
+    exact ⟨by exact_mod_cast pow_nonneg hh r,by exact_mod_cast h1⟩
+  have hx : x ∈ Set.Icc 0 1 := ⟨pow_nonneg (Real.exp_pos _).le _,
+    pow_le_one₀ (Real.exp_pos _).le (Real.exp_le_one_iff.mpr (by exact_mod_cast neg_nonpos.mpr hs))⟩
+  have hclock := clock_approx n r s hn hs hs1
+  obtain ⟨hb,ha,hp,hpos,hle⟩ := coeffs n hn c x ((r:ℝ)*err n) hc hx hclock
+  have he : 0 ≤ err n := by unfold err; positivity
+  have hbudget : 4*err n+4*((r:ℝ)*err n) ≤ (tolerance U T:ℝ) := by
+    have hrc : (r:ℝ) ≤ T := by exact_mod_cast hr
+    have hpow : (0:ℝ) < U := by exact_mod_cast hU
+    simp only [err,n,degree,Nat.cast_mul,Nat.cast_add,Nat.cast_ofNat,Nat.cast_one,Nat.cast_pow,
+      tolerance,Rat.cast_div,Rat.cast_one,Rat.cast_mul,Rat.cast_ofNat,Rat.cast_natCast,Rat.cast_add]
+    field_simp
+    linarith only [hrc,Nat.cast_nonneg (α:=ℝ) T]
+  refine ⟨hb.trans ?_,ha.trans hbudget,hp.trans ?_,hpos,hle⟩ <;>
+    nlinarith only [he,mul_nonneg (Nat.cast_nonneg r) he,hbudget]
+
+end UFL.NumericSchedule

@@ -1,0 +1,56 @@
+import UFL.EndpointConstant
+import UFL.Precision
+
+namespace UFL.EndpointInterval
+open UFL.Precision UFL.EndpointConstant
+
+private def error : ℚ := 17/((Nat.factorial 16)*16:ℚ)
+private def low (a : ℚ) := expRat 16 (-a/2)-error
+private def high (a : ℚ) := expRat 16 (-a/2)+error
+
+private theorem enclosed (a : ℚ) (ha : |(-a/2:ℝ)| ≤ 1) :
+    (low a:ℝ) ≤ Real.exp (-(a:ℝ)/2) ∧ Real.exp (-(a:ℝ)/2) ≤ (high a:ℝ) := by
+  have h := Real.exp_bound (n:=16) ha (by decide)
+  have hu := pow_le_one₀ (abs_nonneg (-(a:ℝ)/2)) ha (n:=16)
+  have hc : 0 ≤ (17/((Nat.factorial 16)*16:ℝ)) := by positivity
+  have hh : |Real.exp (-(a:ℝ)/2)-{{dependency_root}}.MetricKMedian.Analytic.expApprox 16 (-(a:ℝ)/2)| ≤
+      17/((Nat.factorial 16)*16:ℝ) :=
+    h.trans ((mul_le_mul_of_nonneg_right hu hc).trans_eq (one_mul _))
+  obtain ⟨hlo,hhi⟩ := abs_le.mp hh
+  simp only [low,high,error,Rat.cast_add,Rat.cast_sub,Rat.cast_div,Rat.cast_mul,Rat.cast_neg,
+    Rat.cast_natCast,Rat.cast_ofNat,cast_expRat] 
+  constructor <;> linarith only [hlo,hhi]
+
+private theorem lower (a : ℚ) (ha : |(-(a:ℝ)/2)| ≤ 1) (hl : 0 ≤ low a)
+    (hs : a < 1+2*(low a)^2) : (a:ℝ) < rho := by
+  obtain ⟨ht,_⟩ := enclosed a ha
+  have hs' : (a:ℝ) < 1+2*(low a:ℝ)^2 := by exact_mod_cast hs
+  have hh := pow_le_pow_left₀ (Rat.cast_nonneg.mpr hl) ht 2
+  have he : Real.exp (-(a:ℝ)/2)^2=Real.exp (-(a:ℝ)) := by rw [pow_two,←Real.exp_add]; congr 1; ring
+  rw [he] at hh
+  by_contra! hn
+  have hc := Real.exp_le_exp.mpr (neg_le_neg hn)
+  linarith only [hh,hs',hc,fixed_point,hn]
+
+private theorem upper (a : ℚ) (ha : |(-(a:ℝ)/2)| ≤ 1)
+    (hs : 1+2*(high a)^2 < a) : rho < (a:ℝ) := by
+  obtain ⟨_,ht⟩ := enclosed a ha
+  have hs' : 1+2*(high a:ℝ)^2 < (a:ℝ) := by exact_mod_cast hs
+  have hh := pow_le_pow_left₀ (Real.exp_pos _).le ht 2
+  have he : Real.exp (-(a:ℝ)/2)^2=Real.exp (-(a:ℝ)) := by rw [pow_two,←Real.exp_add]; congr 1; ring
+  rw [he] at hh
+  by_contra! hn
+  have hc := Real.exp_le_exp.mpr (neg_le_neg hn)
+  linarith only [hh,hs',hc,fixed_point,hn]
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 1500000 in
+theorem bracket : (14630555133:ℝ)/10000000000 < rho ∧ rho < (14630555134:ℝ)/10000000000 := by
+  constructor
+  · simpa only [Rat.cast_div,Rat.cast_ofNat] using
+      lower (14630555133/10000000000) (by norm_num) (by decide +kernel) (by decide +kernel)
+  · simpa only [Rat.cast_div,Rat.cast_ofNat] using
+      upper (14630555134/10000000000) (by norm_num) (by decide +kernel)
+
+#print axioms bracket
+end UFL.EndpointInterval

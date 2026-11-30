@@ -1,0 +1,92 @@
+import UFL.MeasuredPolynomial
+import UFL.RationalStorage
+import Mathlib.Algebra.BigOperators.Fin
+
+/-! A self-delimited input encoding. Each rational uses a sign and two
+    equally long binary fields, whose width is recovered from its delimiter.
+    The stream includes the two dimensions. -/
+namespace UFL.TableStream
+open UFL.DensePipeline UFL.WordStore UFL.BinaryWords UFL.RationalStorage
+open {{dependency_root}}.Optimization.LinearProgramming
+
+def record (q : ℚ) := encodeField (RAM.ratBits q+1) q
+def parse (w : Word) := decodeField (w.length/2) w
+
+theorem parse_record (q : ℚ) : parse (record q)=(q.num,q.den) := by
+  have h : (record q).length/2=RAM.ratBits q+1 := by rw [record,width]; omega
+  rw [parse,h]
+  exact recover _ _ (RationalTreeCost.strict_fits (LPSize.fits_of_bits q))
+
+def chunk (xs : List ℚ) := wire (xs.map record)
+
+theorem chunk_length (xs : List ℚ) :
+    (chunk xs).length=2*(xs.map RAM.ratBits).sum+4*xs.length := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    change (prepend (record x) (chunk xs)).length=_
+    rw [prepend_length,ih,record,width]
+    simp only [List.map_cons,List.sum_cons,List.length_cons]
+    omega
+
+def dim (k : ℕ) := encode (k.log2+1) k
+def rows (t : Table m n) := List.ofFn (fun j ↦ chunk (List.ofFn ((t.distances.get j).get)))
+def tape (t : Table m n) : Tape :=
+  prepend (dim m) (prepend (dim n) (chunk (List.ofFn t.fees.get) ++ (rows t).flatten))
+
+theorem dim_correct (k : ℕ) : val (dim k)=k := encode_val _ _ Nat.lt_log2_self
+
+theorem row_length (t : Table m n) (j : Fin n) :
+    (chunk (List.ofFn ((t.distances.get j).get))).length=2*DenseSize.rowBits t j+4*m := by
+  simp only [chunk_length,List.map_ofFn,List.sum_ofFn,List.length_ofFn,DenseSize.rowBits,Function.comp_def]
+
+theorem lengths (t : Table m n) :
+    (tape t).length=4+m.log2+n.log2+2*(∑ i,RAM.ratBits (t.fees.get i))+4*m+
+      2*(∑ j,DenseSize.rowBits t j)+n*(4*m) := by
+  have pieces : ((rows t).map List.length)=List.ofFn (fun j : Fin n ↦ 2*DenseSize.rowBits t j+4*m) := by
+    simp only [rows,List.map_ofFn,Function.comp_def,row_length]
+  simp only [tape,prepend_length,dim,BinaryWork.encode_length,List.length_append,chunk_length,
+    List.length_flatten,pieces,List.map_ofFn,List.sum_ofFn,List.length_ofFn,Function.comp_def,
+    Finset.sum_add_distrib,←Finset.mul_sum,Finset.sum_const,Finset.card_univ,Fintype.card_fin,smul_eq_mul]
+  ring
+
+theorem comparable (t : Table m n) :
+    DenseSize.size t ≤ (tape t).length ∧ (tape t).length ≤ 6*DenseSize.size t := by
+  let F := ∑ i,RAM.ratBits (t.fees.get i)
+  let D := ∑ j,DenseSize.rowBits t j
+  have hf : m≤F := by
+    have e := Finset.sum_le_sum (s:=Finset.univ) (fun i _ ↦ DenseSize.nonempty_field (t.fees.get i))
+    simpa [F] using e
+  have hr (j : Fin n) : m≤DenseSize.rowBits t j := by
+    have e := Finset.sum_le_sum (s:=Finset.univ) (fun i _ ↦ DenseSize.nonempty_field ((t.distances.get j).get i))
+    simpa [DenseSize.rowBits] using e
+  have hd : n*m≤D := by
+    simpa [D] using Finset.sum_le_sum (s:=Finset.univ) (fun j _ ↦ hr j)
+  rw [lengths]; unfold DenseSize.size
+  change _ ≤ 4+m.log2+n.log2+2*F+4*m+2*D+n*(4*m) ∧ _ ≤ 6*(4+m.log2+n.log2+F+D)
+  rw [show n*(4*m)=4*(n*m) by ring]
+  omega
+
+/-- Read a prescribed number of consecutive data fields, leaving the
+    following cells intact. The proof below identifies every decoded word. -/
+def readFields : ℕ → Tape → List (ℤ × ℕ) × Tape
+  | 0,s => ([],s)
+  | k+1,s =>
+    let x := cut s
+    let y := readFields k x.rest
+    (parse x.field::y.1,y.2)
+
+theorem read_chunk (xs : List ℚ) (tail : Tape) :
+    readFields xs.length (chunk xs++tail)=(xs.map (fun q ↦ (q.num,q.den)),tail) := by
+  induction xs with
+  | nil => rfl
+  | cons q qs ih =>
+    change readFields (qs.length+1) (prepend (record q) (chunk qs)++tail)=_
+    have e : prepend (record q) (chunk qs)++tail=prepend (record q) (chunk qs++tail) := by
+      simp only [prepend,List.append_assoc,List.cons_append]
+    rw [e]
+    simp only [readFields,cut_prepend,ih,parse_record,List.map_cons]
+
+#print axioms comparable
+#print axioms read_chunk
+end UFL.TableStream

@@ -1,0 +1,76 @@
+import UFL.PhysicalFees
+import UFL.Ledger
+
+/-! The per-client and per-facility conclusions use the very same outcome. -/
+
+namespace UFL.JointStep
+open Finset {{dependency_root}}.MetricKMedian {{dependency_root}}.MetricKMedian.Analytic {{dependency_root}}.MetricKMedian.PhysicalPotential
+open UFL.Drift UFL.Ledger UFL.PhysicalFees
+
+noncomputable section
+variable {I J X : Type*} [Fintype I] [DecidableEq I] [Fintype J] [PseudoMetricSpace X]
+
+def totalChange (x s g : ℝ) (w : I → ℝ) (loc : I → X) (jpos : J → X)
+    (S : J → Finset I) (b a reserve : J → ℝ) (ω : Bits I) (z : Option I) :=
+  feeChange g w ω z + ∑ j, (
+    deltaAt x (x*Real.exp (-s)) g (b j) (a j) (fun i => dist (jpos j) (loc i)) (S j) ω z +
+    reserve j * (mass g (postAt (a j) (b j) (fun i => dist (jpos j) (loc i))
+      (S j) ω z).1 - (1-s)*mass g (S j)))
+
+theorem mean_step {Δ : ℕ} {g phat : ℝ} {loc : I → X} {own : I → Finset I}
+    (G : Taper.GraphData Δ g phat loc own) (w : I → ℝ) (jpos : J → X)
+    (S : J → Finset I) (b a reserve : J → ℝ) (x s ζ ε : ℝ)
+    (hg : 0 < g) (hs : 0 ≤ s) (budget : (Fintype.card I:ℝ)*(s*g) ≤ 1)
+    (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hy : ∀ j, mass g (S j) ≤ 1)
+    (hph0 : 0 ≤ phat) (hph1 : phat ≤ 1/2) (hζ0 : 0 ≤ ζ) (hζ1 : ζ < 1/4)
+    (hp : |phat-P x| ≤ ζ) (ha : ∀ j, |a j - coefficient x (mass g (S j))| ≤ ε)
+    (hres : ∀ j, 0 ≤ reserve j) :
+    let μ := edgeLaw G.marginal G.marginal_nonneg G.marginal_le_one
+    let ν := pivotLaw I s g hs hg.le budget
+    let c := s*(B x*g+12*ζ+ε) + (6+4*(Fintype.card I:ℝ)*g)*s^2
+    mean μ ν (totalChange x s g w loc jpos S b a reserve) ≤
+        c * (∑ j, cost g (fun i => dist (jpos j) (loc i)) (S j)) := by
+  let μ := edgeLaw G.marginal G.marginal_nonneg G.marginal_le_one
+  let ν := pivotLaw I s g hs hg.le budget
+  let d := fun j i => dist (jpos j) (loc i)
+  let c := s*(B x*g+12*ζ+ε)+(6+4*(Fintype.card I:ℝ)*g)*s^2
+  let change := fun j => deltaAt x (x*Real.exp (-s)) g (b j) (a j) (d j) (S j)
+  let tail := fun j (ω : Bits I) (z : Option I) =>
+    mass g (postAt (a j) (b j) (d j) (S j) ω z).1 - (1-s)*mass g (S j)
+  have hc (j) : mean μ ν (change j) ≤ c*cost g (d j) (S j) := by
+    have hh := graph_rational_step G (jpos j) (S j) x (b j) s ζ (a j) ε hg hs budget
+      hx0 hx1 (hy j) hph0 hph1 hζ0 hζ1 hp (ha j)
+    exact hh.trans_eq (by dsimp only [c,d]; ring)
+  have ht (j) : mean μ ν (tail j) ≤ 0 := by
+    have hh := rational_mass_decay G.marginal G.marginal_nonneg G.marginal_le_one
+      (a j) g (b j) s (d j) (S j) hs hg.le budget G.incoming_mass
+    simp only [mean,tail,FiniteLaw.expect_sub,FiniteLaw.expect_const]
+    exact sub_nonpos.mpr hh
+  have hf : mean μ ν (feeChange g w) = 0 := physical_fee_martingale s g w G.marginal
+    G.marginal_nonneg G.marginal_le_one G.incoming_mass hs hg.le budget
+  have out := joint_mean μ ν (feeChange g w) change tail (fun j => c*cost g (d j) (S j))
+    reserve (totalChange x s g w loc jpos S b a reserve) hf hc ht hres (fun _ _ => rfl)
+  simpa only [mul_sum] using out
+
+theorem supported_step {Δ : ℕ} {g phat : ℝ} {loc : I → X} {own : I → Finset I}
+    (G : Taper.GraphData Δ g phat loc own) (w : I → ℝ) (jpos : J → X)
+    (S : J → Finset I) (b a reserve : J → ℝ) (x s ζ ε e : ℝ)
+    (proxy : Bits I → Option I → ℝ)
+    (hg : 0 < g) (hs : 0 ≤ s) (budget : (Fintype.card I:ℝ)*(s*g) ≤ 1)
+    (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hy : ∀ j, mass g (S j) ≤ 1)
+    (hph0 : 0 ≤ phat) (hph1 : phat ≤ 1/2) (hζ0 : 0 ≤ ζ) (hζ1 : ζ < 1/4)
+    (hp : |phat-P x| ≤ ζ) (ha : ∀ j, |a j - coefficient x (mass g (S j))| ≤ ε)
+    (hres : ∀ j, 0 ≤ reserve j)
+    (hproxy : ∀ ω z, |proxy ω z - totalChange x s g w loc jpos S b a reserve ω z| ≤ e) :
+    let μ := edgeLaw G.marginal G.marginal_nonneg G.marginal_le_one
+    let ν := pivotLaw I s g hs hg.le budget
+    let c := s*(B x*g+12*ζ+ε) + (6+4*(Fintype.card I:ℝ)*g)*s^2
+    ∃ ω z, 0 < μ.weight ω ∧ 0 < ν.weight z ∧
+      totalChange x s g w loc jpos S b a reserve ω z ≤
+        c * (∑ j, cost g (fun i => dist (jpos j) (loc i)) (S j)) + 2*e := by
+  exact select_bound _ _ _ proxy _ e
+    (mean_step G w jpos S b a reserve x s ζ ε hg hs budget hx0 hx1 hy hph0 hph1
+      hζ0 hζ1 hp ha hres) hproxy
+
+end
+end UFL.JointStep

@@ -1,0 +1,34 @@
+{
+  "status": "complete",
+  "start_seed": 12312008,
+  "counts": {
+    "cases": 750000,
+    "colocated_cases": 262017,
+    "grid_1048576": 125365,
+    "grid_17": 124996,
+    "grid_257": 125472,
+    "grid_3": 124922,
+    "grid_4093": 124701,
+    "grid_65536": 124544,
+    "interval_certified": 750000,
+    "metric_graph": 149717,
+    "metric_l1": 150071,
+    "metric_line": 149957,
+    "metric_star": 149826,
+    "metric_uniform": 150429,
+    "small_positive_alive": 91483,
+    "source_group_actions": 5672270,
+    "x_equals_y": 329442,
+    "zero_alive_cost": 347824
+  },
+  "elapsed_seconds": 6596.043,
+  "worst": {
+    "seed": 12316843,
+    "normalized_certified_slack": 1.9073595467489213e-06,
+    "grid": 1048576,
+    "x": "0",
+    "alive_mass": "1/1048576",
+    "facility_mass": "805443/524288"
+  },
+  "last_seed": 13062007
+}

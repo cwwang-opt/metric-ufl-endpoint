@@ -1,0 +1,68 @@
+import UFL.ProgramGeometry
+import UFL.RunState
+
+namespace UFL.ProgramStep
+open Finset {{dependency_root}}.MetricKMedian {{dependency_root}}.MetricKMedian.CopyState
+open {{dependency_root}}.MetricKMedian.PhysicalPotential UFL.ChosenLaw UFL.ControllerBinding
+open UFL.RationalRun UFL.Drift UFL.ProgramGeometry UFL.PhysicalStep
+noncomputable section
+variable {m J Δ : ℕ} {X : Type*} [PseudoMetricSpace X]
+
+theorem run_ext {F C : Type*} (a b : UFL.RunState.State F C Δ)
+    (ha : a.active=b.active) (hS : a.tracked=b.tracked) (hb : a.cap=b.cap) : a=b := by
+  cases a; cases b; simp_all
+
+theorem direct_step (t : RationalRun.State m J Δ) (d : Fin J → Fin m → ℚ) (w : Fin m → ℚ)
+    (R : Fin J → ℚ) (g s : ℚ) (n r T : ℕ) (loc : Fin m → X) (cli : Fin J → X)
+    (hd : ∀ j i, dist (cli j) (loc i) = (d j i:ℝ)) (ω : Bits t.active)
+    (hv : let p:=data t d w R g s n r T; vector (enumerate t) ω p.choose.1 = p.choose.2) :
+    let p := data t d w R g s n r T
+    liftState (RationalRun.advance t p) = UFL.RunState.advance (liftState t) loc cli
+       (fun j => (p.retain j:ℝ)) ω (p.choose.1.map (enumerate t)) := by
+  let p := data t d w R g s n r T
+  let idx := enumerate t
+  change liftState (RationalRun.advance t p) = UFL.RunState.advance (liftState t) loc cli
+    (fun j => (p.retain j:ℝ)) ω (p.choose.1.map idx)
+  change vector idx ω p.choose.1=p.choose.2 at hv
+  cases hz : p.choose.1 with
+  | none => simp only [RationalRun.advance,hz,Option.map_none,UFL.RunState.advance]
+  | some h =>
+    rw [hz] at hv
+    have hrows (j) : ControllerBinding.post p idx ω (some h) j =
+        postAt (p.retain j) (t.cap j) (fun i:t.active => dist (cli j) (loc i.val.1))
+          (localSet t.active (t.tracked j)) ω (some (idx h)) := by
+      unfold ControllerBinding.post
+      have hdist : dAt p idx j = fun i:t.active => dist (cli j) (loc i.val.1) :=
+        funext fun i => (distance_eq t d w R g s n r T j i).trans (hd j i.val.1).symm
+      rw [hdist,tracked_eq]
+      rfl
+    have hsets (j) := congrArg (fun A : Finset t.active => A.image Subtype.val)
+      (set_eq p idx ω (some h) j)
+    have hcaps (j) := cap_eq p idx ω (some h) j
+    simp only [hv,hrows] at hsets hcaps
+    cases he : RationalRun.advance t p with
+    | mk a S b =>
+      apply run_ext
+      · have hh := congrArg State.active he
+        simp only [RationalRun.advance,hz] at hh
+        rw [← hh]
+        simp only [liftState,Option.map_some,UFL.RunState.advance,pivotNext,next,
+          resets,singleton_biUnion,slots]
+        rw [surviving t p.choose.2 ω h hv]
+      · have hh := congrArg State.tracked he
+        simp only [RationalRun.advance,hz] at hh
+        rw [← hh]
+        funext j
+        simp only [liftState,Option.map_some,UFL.RunState.advance,table_apply]
+        simpa [Controller.Data.kept,Finset.map_eq_image,Finset.image_image,Function.comp_def,
+          p,idx] using hsets j
+      · have hh := congrArg State.cap he
+        simp only [RationalRun.advance,hz] at hh
+        rw [← hh]
+        funext j
+        simpa only [liftState,hz,Option.map_some,UFL.RunState.advance,table_apply,p,idx] using hcaps j
+
+end
+end UFL.ProgramStep
+
+#print axioms UFL.ProgramStep.direct_step

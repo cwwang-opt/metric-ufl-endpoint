@@ -1,0 +1,97 @@
+import UFL.ProgramGlobal
+import UFL.Terminal
+
+namespace UFL.ProgramPath
+open Finset {{dependency_root}}.MetricKMedian {{dependency_root}}.MetricKMedian.Analytic {{dependency_root}}.MetricKMedian.PhysicalPotential
+open UFL.MetricFeatures UFL.RationalRun UFL.ProgramGeometry UFL.RunCost UFL.NumericSchedule UFL.RunState
+noncomputable section
+variable {m J Δ : ℕ}
+
+theorem finish (A : Finset (Slot m Δ)) (S : Fin J → Finset (Slot m Δ))
+    (d : Fin J → Fin m → ℚ) (w : Fin m → ℚ) (R : Fin J → ℚ) (g s : ℚ) (U T : ℕ)
+    (hU : 0 < U) (hd : ∀ j i, dist (rationalCustomer d j) (facilityCoordinates d i)=(d j i:ℝ))
+    (hg : 0 < (g:ℝ)) (hu : (g:ℝ)*(Δ:ℝ)=1) (hs : 0 ≤ s) (hs1 : s ≤ 1)
+    (hb : (m:ℝ)*(s:ℝ) ≤ 1) (hR : ∀ j, 0 ≤ R j) (hm : ∀ j, mass g (S j)=1)
+    (ha : 1 ≤ mass g A) (hS : ∀ j, S j ⊆ A)
+    (hn : ∀ j i, i∈S j → dist (rationalCustomer d j) (facilityCoordinates d i.1) ≤ (R j:ℝ))
+    (hr : ∀ j, (R j:ℝ) ≤ Δ*PhysicalPotential.cost g (fun i => (d j i.1:ℝ)) (S j)) :
+    let t := liftState (run d w R g s (degree U T) T (start A S R) T)
+    let κ := (tolerance U T:ℝ)
+    let x := (Real.exp (-(s:ℝ)))^T
+    Inv (facilityCoordinates d) (rationalCustomer d) (fun j => (R j:ℝ)) S g t ∧
+    energy t (fun i => (w i:ℝ)) (facilityCoordinates d) (rationalCustomer d)
+      x g (fun j => 5*(R j:ℝ)) ≤ (∑ i∈A,(g:ℝ)*(w i.1:ℝ)) +
+      (1+2/Real.exp 1+5*Δ*(1-(s:ℝ))^T +
+        (T:ℝ)*((s:ℝ)*(g:ℝ)+(6+4*(m:ℝ))*(s:ℝ)^2+18*κ))*
+          ∑ j, PhysicalPotential.cost g (fun i => (d j i.1:ℝ)) (S j) := by
+  let n := degree U T
+  let t := run d w R g s n T (start A S R)
+  let x := fun r:ℕ => (Real.exp (-(s:ℝ)))^r
+  let L := fun r (j:Fin J) => 5*(R j:ℝ)*(1-(s:ℝ))^(T-r)
+  let V := fun j => PhysicalPotential.cost g (fun i:Slot m Δ => (d j i.1:ℝ)) (S j)
+  let c := (s:ℝ)*g+(6+4*(m:ℝ))*(s:ℝ)^2+18*(tolerance U T:ℝ)
+  let W := fun i => (w i:ℝ)
+  let Q := fun r => energy (liftState (t r)) W (facilityCoordinates d) (rationalCustomer d) (x r) g (L r)
+  let good := fun r => Inv (facilityCoordinates d) (rationalCustomer d) (fun j => (R j:ℝ)) S g (liftState (t r))
+  have hstart : liftState (t 0)=Start A S (fun j => (R j:ℝ)) := by
+    apply UFL.ProgramStep.run_ext
+    · rfl
+    · funext j; simp [t,run,start,liftState,Start]
+    · funext j; simp [t,run,start,liftState,Start]
+  have go : ∀ r ≤ T, good r ∧ Q r ≤ Q 0 + (r:ℝ)*c*(∑ j,V j) := by
+    intro r
+    induction r with
+    | zero =>
+      intro _
+      refine ⟨?_,by simp⟩
+      unfold good; rw [hstart]; exact inv_start _ _ _ _ _ _ ha hS
+    | succ r ih =>
+      intro hrt
+      have hlt : r < T := by omega
+      obtain ⟨hyes,hbnd⟩ := ih (by omega)
+      have hh := UFL.ProgramGlobal.round (t r) d w R S g s U T r hU hlt hd hg hu hs hs1 hb hR hm hn hyes
+      refine ⟨hh.1,?_⟩
+      let p := data (t r) d w R g s n r T
+      have hl (j) : (p.tail j:ℝ)=L (r+1) j := by simp [p,data,L]
+      have hprev (j) : L (r+1) j*(1-(s:ℝ))=L r j := by
+        dsimp [L]
+        rw [show T-r=T-(r+1)+1 by omega]
+        rw [pow_succ]; ring
+      have hstep := hh.2
+      change energy (liftState (t (r+1))) W (facilityCoordinates d) (rationalCustomer d)
+        (x r*Real.exp (-(s:ℝ))) g (fun j => (p.tail j:ℝ)) ≤ energy (liftState (t r)) W
+        (facilityCoordinates d) (rationalCustomer d) (x r) g (fun j => (p.tail j:ℝ)*(1-(s:ℝ))) +
+        c*∑ j,PhysicalPotential.cost g (fun i:Slot m Δ => dist (rationalCustomer d j) (facilityCoordinates d i.1)) (S j) at hstep
+      have hfn : (fun j => (p.tail j:ℝ)*(1-(s:ℝ))) = L r := funext (fun j => by rw [hl,hprev])
+      rw [hfn,funext hl] at hstep
+      simp only [hd] at hstep
+      have hnext : Q (r+1) ≤ Q r+c*∑ j,V j := by
+        simpa only [Q,x,pow_succ,V] using hstep
+      rw [Nat.cast_succ]
+      linarith only [hnext,hbnd]
+  obtain ⟨hin,hq⟩ := go T le_rfl
+  refine ⟨hin,?_⟩
+  have hs' : 0 ≤ 1-(s:ℝ) := sub_nonneg.mpr (by exact_mod_cast hs1)
+  have hi (j) : potential 1 g (fun i:Slot m Δ => (d j i.1:ℝ)) (S j) (5*(R j:ℝ)) =
+      (1+2/Real.exp 1)*V j := by
+    simp only [potential,hm,mul_one,sub_self,zero_mul,add_zero,V,{{dependency_root}}.MetricKMedian.Analytic.m,B,A_one]
+    ring
+  have h0 : Q 0 ≤ (∑ i∈A,(g:ℝ)*(w i.1:ℝ)) +
+      (1+2/Real.exp 1+5*Δ*(1-(s:ℝ))^T)*∑ j,V j := by
+    dsimp only [Q]
+    rw [hstart]
+    simp only [energy,Start,W,x,pow_zero,hd,hi,L,Nat.sub_zero,hm,mul_one,mul_sum]
+    apply add_le_add (le_refl _)
+    apply sum_le_sum
+    intro j _
+    have h := mul_le_mul_of_nonneg_right (hr j) (pow_nonneg hs' T)
+    dsimp [V]
+    nlinarith only [h]
+  have hQT : Q T = energy (liftState (t T)) W (facilityCoordinates d) (rationalCustomer d)
+      (x T) g (fun j => 5*(R j:ℝ)) := by simp [Q,L]
+  rw [hQT] at hq
+  change _ ≤ _ + (_+(T:ℝ)*c)*(∑ j,V j)
+  linarith only [hq,h0]
+
+end
+end UFL.ProgramPath

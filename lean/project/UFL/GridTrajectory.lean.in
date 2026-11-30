@@ -1,0 +1,75 @@
+import UFL.Terminal
+
+namespace UFL.GridTrajectory
+open Finset {{dependency_root}}.MetricKMedian {{dependency_root}}.MetricKMedian.CopyState {{dependency_root}}.MetricKMedian.PhysicalPotential
+open {{dependency_root}}.MetricKMedian.Analytic UFL.RunState UFL.RunCost
+noncomputable section
+
+variable {F J X : Type*} [Fintype F] [DecidableEq F] [Fintype J] [DecidableEq J]
+  [PseudoMetricSpace X] {Δ : ℕ}
+
+/-- A successor satisfying the one-step energy inequality yields a finite path,
+    terminal assignment, and explicit accumulated discretization error. -/
+theorem from_global_step (A : Finset (Copy (F:=F) Δ)) (S : J → Finset (Copy (F:=F) Δ))
+    (w : F → ℝ) (loc : F → X) (cli : J → X) (R : J → ℝ) (g s : ℝ) (T : ℕ)
+    (hg : 0 < g) (hu : g*(Δ:ℝ)=1) (hs : 0 ≤ s) (hs1 : s ≤ 1)
+    (hbud : (Fintype.card F:ℝ)*s ≤ 1)
+    (hact : 1 ≤ mass g A) (hS : ∀ j, S j ⊆ A) (hm : ∀ j, mass g (S j)=1)
+    (hnear : ∀ j i, i ∈ S j → dist (cli j) (loc i.1) ≤ R j)
+    (hR : ∀ j, 0 ≤ R j) (hw : ∀ f, 0 ≤ w f)
+    (hpayR : ∀ j, R j ≤ Δ * cost g (fun i => dist (cli j) (loc i.1)) (S j))
+    (successor : ∀ (t : State F J Δ) (L : J → ℝ) (x : ℝ),
+      0 ≤ x → x ≤ 1 → (∀ j, 0 ≤ L j) → Inv loc cli R S g t →
+        ∃ y, Inv loc cli R S g y ∧
+          energy y w loc cli (x*Real.exp (-s)) g L ≤
+          energy t w loc cli x g (fun j => L j*(1-s)) +
+          (s*g+(6+4*(Fintype.card F:ℝ))*s^2)*∑ j, cost g (fun i => dist (cli j) (loc i.1)) (S j)) :
+    ∃ O : Finset F, ∃ f : J → F, (∀ j, f j ∈ O) ∧
+      (∑ i ∈ O, w i)+(∑ j, dist (cli j) (loc (f j))) ≤
+        (∑ i ∈ A,g*w i.1) + ((1+2/Real.exp 1) + 5*Δ*(1-s)^T +
+          T*(s*g+(6+4*(Fintype.card F:ℝ))*s^2)) *
+          ∑ j, cost g (fun i => dist (cli j) (loc i.1)) (S j) := by
+  let V := fun j => cost g (fun i => dist (cli j) (loc i.1)) (S j)
+  let err := (s*g+(6+4*(Fintype.card F:ℝ))*s^2)*∑ j,V j
+  let x := fun r:ℕ => (Real.exp (-s))^r
+  let L := fun (r:ℕ) (j:J) => (5*R j)*(1-s)^(T-r)
+  let Q := fun r (t:State F J Δ) => energy t w loc cli (x r) g (L r)
+  have hs' := sub_nonneg.mpr hs1
+  have hL (r) (j) : 0 ≤ L r j := mul_nonneg (mul_nonneg (by norm_num) (hR j)) (pow_nonneg hs' _)
+  have step (r:ℕ) (hr:r<T) (t:State F J Δ) (hi:Inv loc cli R S g t) :
+      ∃ y, Inv loc cli R S g y ∧ Q (r+1) y ≤ Q r t + err := by
+    have hnew (j) : L (r+1) j * (1-s) = L r j := by
+      dsimp [L]
+      have ht : T-r = (T-(r+1))+1 := by omega
+      rw [ht,pow_succ]; ring
+    have h := successor t (L (r+1)) (x r)
+      (pow_nonneg (Real.exp_pos _).le _) (pow_le_one₀ (Real.exp_pos _).le
+        (Real.exp_le_one_iff.mpr (neg_nonpos.mpr hs))) (hL (r+1)) hi
+    simpa only [Q,x,pow_succ,hnew,V,err] using h
+  obtain ⟨t,ht,hQ⟩ := UFL.Ledger.path_budget (fun _ t => Inv loc cli R S g t) Q err T
+    step (Start A S R) (inv_start A S R loc cli g hact hS)
+  obtain ⟨O,f,hf,hh⟩ := UFL.Terminal.complete t w loc cli R S g (x T) hg.le
+    (pow_nonneg (Real.exp_pos _).le _) hu hw hR hm hnear ht
+  have hfin : Q T t = energy t w loc cli (x T) g (fun j => 5*R j) := by simp [Q,L]
+  rw [hfin] at hQ
+  have hp (j) : potential 1 g (fun i => dist (cli j) (loc i.1)) (S j) (5*R j) =
+      (1+2/Real.exp 1)*V j := by
+    simp only [potential,hm,mul_one,sub_self,zero_mul,add_zero,V,m,B,A_one]
+    ring
+  have hinit : Q 0 (Start A S R) ≤ (∑ i ∈ A, g*w i.1)+
+      ((1+2/Real.exp 1)+5*Δ*(1-s)^T)*∑ j,V j := by
+    dsimp [Q,energy,Start]
+    simp only [x,pow_zero,hp,L,Nat.sub_zero,hm,mul_one,mul_sum]
+    apply add_le_add le_rfl
+    apply sum_le_sum
+    intro j _
+    have h := mul_le_mul_of_nonneg_right (hpayR j) (pow_nonneg hs' T)
+    dsimp [V]
+    nlinarith
+  refine ⟨O,f,hf,(hh.trans hQ).trans ?_⟩
+  dsimp only [err] at *
+  change _ ≤ _ + _ * (∑ j,V j)
+  linarith only [hinit]
+
+end
+end UFL.GridTrajectory

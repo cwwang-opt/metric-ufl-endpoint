@@ -1,0 +1,51 @@
+import UFL.RunTypes
+import {{dependency_root}}.Combinatorics.KMedian.Process.CopyTransport
+
+/-! Capacity and connection-budget bounds for a physical successor. -/
+
+namespace UFL.RunPath
+open Finset {{dependency_root}}.MetricKMedian {{dependency_root}}.MetricKMedian.CopyState {{dependency_root}}.MetricKMedian.PhysicalPotential
+open {{dependency_root}}.MetricKMedian.Analytic UFL.RunState
+noncomputable section
+
+variable {F J X : Type*} [Fintype F] [DecidableEq F] [Fintype J] [PseudoMetricSpace X] {Δ : ℕ}
+
+omit [DecidableEq F] in
+theorem active_bound {g : ℝ} (A : Finset (F × Fin Δ)) (hg : 0 ≤ g) (hu : g*(Δ:ℝ)=1) :
+    (Fintype.card A:ℝ)*g ≤ Fintype.card F := by
+  have hc := Finset.card_le_univ A
+  rw [Fintype.card_prod,Fintype.card_fin] at hc
+  have hr : (A.card:ℝ) ≤ (Fintype.card F:ℝ)*Δ := by exact_mod_cast hc
+  rw [Fintype.card_coe]
+  calc
+    _ ≤ _ := mul_le_mul_of_nonneg_right hr hg
+    _ = _ := by rw [mul_assoc,mul_comm (Δ:ℝ) g,hu,mul_one]
+
+theorem physical_drift_bound (t : State F J Δ) (loc : F → X) (cli : J → X)
+    (R : J → ℝ) (S : J → Finset (Copy (F:=F) Δ)) (g x s : ℝ) (hg : 0 ≤ g)
+    (hunit : g*(Δ:ℝ)=1) (hs : 0 ≤ s) (hx0 : 0 ≤ x) (inv : Inv loc cli R S g t) :
+    (s*(B x*g+12*0+0)+(6+4*(Fintype.card t.active:ℝ)*g)*s^2) *
+        (∑ j,cost g (fun i:t.active => dist (cli j) (loc i.val.1))
+          (localSet t.active (t.tracked j))) + 2*0 ≤
+      (s*g+(6+4*(Fintype.card F:ℝ))*s^2) *
+        ∑ j,cost g (fun i:F × Fin Δ => dist (cli j) (loc i.1)) (S j) := by
+  let A := t.active
+  let C := ∑ j,cost g (fun i:A => dist (cli j) (loc i.val.1)) (localSet A (t.tracked j))
+  let C0 := ∑ j,cost g (fun i:F × Fin Δ => dist (cli j) (loc i.1)) (S j)
+  have hC0 : 0 ≤ C := sum_nonneg (fun _ _ => cost_nonneg hg (fun _ _ => dist_nonneg))
+  have hC : C ≤ C0 := by
+    apply sum_le_sum
+    intro j _
+    rw [localSet_cost A (t.tracked j) (inv.live j) g (fun i => dist (cli j) (loc i.1))]
+    exact cost_mono hg (fun _ _ => dist_nonneg) (inv.original j)
+  have hsize := active_bound A hg hunit
+  have hb : B x ≤ 1 := by unfold B; linarith only [P_le_half hx0]
+  have hcoeff : s*(B x*g+12*0+0)+(6+4*(Fintype.card A:ℝ)*g)*s^2 ≤
+      s*g+(6+4*(Fintype.card F:ℝ))*s^2 := by
+    nlinarith only [mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hb hg) hs,
+      mul_le_mul_of_nonneg_right hsize (sq_nonneg s)]
+  simpa only [mul_zero,add_zero] using mul_le_mul hcoeff hC hC0
+    (show 0 ≤ s*g+(6+4*(Fintype.card F:ℝ))*s^2 by positivity)
+
+end
+end UFL.RunPath

@@ -1,0 +1,23 @@
+{
+  "status": "complete",
+  "start_seed": 9262576,
+  "optimise_prefix": true,
+  "elapsed_seconds": 1104.843,
+  "counts": {
+    "cases": 100000,
+    "conditionally_fixed_bits": 72082,
+    "idle_selected": 123123,
+    "metric_graph": 19727,
+    "metric_l1": 20128,
+    "metric_line": 20003,
+    "metric_star": 20082,
+    "metric_uniform": 20060,
+    "outcomes": 1737033,
+    "pivot_selected": 126470,
+    "prefix_candidates": 2877758,
+    "source_or_idle_choices": 1180820,
+    "states": 249593,
+    "strict_comparison_ties": 589956,
+    "strict_prefix_improvements": 63575
+  }
+}

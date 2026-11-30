@@ -1,0 +1,102 @@
+import UFL.OuterSetSlots
+import UFL.OuterAssembly
+
+/-! A complete executable outer simulation from supplied ownership bit matrices
+    and the central active bit matrix for each scale. It reads no prepared
+    ownership set or central state. Original facility labels are preserved.
+    The original exact rational greedy and objective functions are reused. -/
+namespace UFL.OuterBitmapPipeline
+open Finset UFL.DensePipeline UFL.DenseEndpoint UFL.ExecPipeline UFL.RationalProblem
+open UFL.OuterBitmap UFL.OuterSetSlots
+open {{dependency_root}}.MetricKMedian.CopyState
+
+abbrev Matrix := List (List Bool)
+
+/-- Enumerate the entire finite universe in its original order. Each lookup
+    is a sequential List read and converting the selected list to a finite
+    set is duplicate removal over at most N identifiers. -/
+def unpack (N : ℕ) (row : List Bool) : Finset (Fin N) :=
+  ((List.finRange N).filter fun i ↦ row[i.val]?.getD false).toFinset
+
+theorem unpack_mask (s : Finset (Fin N)) : unpack N (mask s)=s := by
+  ext i
+  simp [unpack,mask]
+
+def sitesFrom (m : ℕ) (full : Bool) (rows : Matrix) : Finset (Fin m) :=
+  unpack m (project full rows).value
+
+theorem full_sites {m D : ℕ} (a : Finset (Fin m × Fin D)) :
+    sitesFrom m true (slotRows a)=integral D a := by
+  unfold sitesFrom; rw [(integralRow a).1,unpack_mask]
+
+theorem ball_sites {m D : ℕ} (b : Finset (Fin m × Fin D)) :
+    sitesFrom m false (slotRows b)=b.image Prod.fst := by
+  unfold sitesFrom; rw [(ballRow b).1,unpack_mask]
+
+def ballsOf (m : ℕ) (ownership : Vector Matrix n) : Vector (Finset (Fin m)) n :=
+  ownership.map (sitesFrom m false)
+
+/-- Complete on arbitrary raw inputs, including an empty customer-ball row. -/
+def rep (w : Fin m → ℚ) (fallback : Fin m) (b : Finset (Fin m)) : Fin m :=
+  if h : b.Nonempty then ExecSelect.argmin w Fin.val Fin.val_injective b h else fallback
+
+def opened (p : Instance m n) (hm : 0 < m) (R : Fin n → ℚ) (w : Fin m → ℚ)
+    (balls : Vector (Finset (Fin m)) n) (active : Matrix) : Finset (Fin m) :=
+  let q := sitesFrom m true active
+  let u := ExecPacking.unserved p.d R q
+  let c := ExecPacking.pack R balls.get u.card u
+  q ∪ c.image (fun j ↦ rep w ⟨0,hm⟩ (balls.get j))
+
+theorem opened_eq (p : Instance m n) {v : LPMatrix.Var m n → ℚ} (P : Prepared p v)
+    (hm : 0 < m) (w : Fin m → ℚ) (balls : Vector (Finset (Fin m)) n)
+    (hb : ∀ j, balls.get j=ExecTerminal.balls P j)
+    (a : Finset (Fin m × Fin (gridSize m))) (active : Matrix) (ha : active=slotRows a) :
+    opened p hm P.R w balls active=ExecTerminal.opened w P (grid_pos hm) a := by
+  have qeq : sitesFrom m true active=integral _ a := by rw [ha]; exact full_sites a
+  have beq : balls.get=ExecTerminal.balls P := funext hb
+  have req : (fun j ↦ rep w ⟨0,hm⟩ (balls.get j))=ExecPacking.rep w (ExecTerminal.balls P)
+      (ExecTerminal.balls_nonempty P (grid_pos hm)) := by
+    funext j
+    rw [hb]
+    simp only [rep,dif_pos (ExecTerminal.balls_nonempty P (grid_pos hm) j),ExecPacking.rep]
+  dsimp only [opened,ExecTerminal.opened,ExecPacking.sites]
+  rw [qeq,req,beq]
+
+def one (p : Instance m n) (hm : 0 < m) (R : Fin n → ℚ) (balls : Vector (Finset (Fin m)) n)
+    (active : ℕ → Matrix) (k : ℕ) : SetGreedy.State m :=
+  let w := fun i ↦ ScaleGrid.factor (m+1) k*p.fee i
+  let s := stateFrom (opened p hm R w balls (active k)) (singletonState hm)
+  GreedyExec.run p.d p.fee s
+
+def run (p : Instance m n) (hm : 0 < m) (R : Fin n → ℚ)
+    (ownership : Vector Matrix n) (active : ℕ → Matrix) : Output m n :=
+  let balls := ballsOf m ownership
+  let oneScale := one p hm R balls active
+  let state := ScaleGrid.scan (stateCost p) (singletonState hm) ((OuterScan.indices m).map oneScale)
+  pack (solution p state)
+
+/-- Every actual projected representative set agrees before the nonlinear
+    augmentation, so comparing full true objectives preserves incumbent
+    tie-breaking as well as every customer's final original identifier. -/
+theorem correct (p : Instance m n) {v : LPMatrix.Var m n → ℚ} (P : Prepared p v)
+    (hm : 0 < m) (ownership : Vector Matrix n) (active : ℕ → Matrix)
+    (hb : ∀ j,ownership.get j=slotRows (P.S j))
+    (ha : ∀ k∈OuterScan.indices m,active k=slotRows
+      (runState p P (fun i ↦ ScaleGrid.factor (m+1) k*p.fee i)).active) :
+    run p hm P.R ownership active=pack (solution p (ExecPipeline.scan p P hm)) := by
+  let balls := ballsOf m ownership
+  have beq (j : Fin n) : balls.get j=ExecTerminal.balls P j := by
+    change (ballsOf m ownership).get j=_
+    simp only [ballsOf,Vector.get_eq_getElem,Vector.getElem_map]
+    exact (congrArg (sitesFrom m false) (hb j)).trans (ball_sites (P.S j))
+  have each (k : ℕ) (hk : k∈OuterScan.indices m) :
+      one p hm P.R balls active k=candidate p P hm k := by
+    let w := fun i ↦ ScaleGrid.factor (m+1) k*p.fee i
+    have e := opened_eq p P hm w balls beq _ (active k) (ha k hk)
+    have s := (congrArg (fun sites ↦ stateFrom sites (singletonState hm)) e).trans (seed_view p P hm w).symm
+    exact congrArg (GreedyExec.run p.d p.fee) s
+  have mapped := List.map_congr_left (f:=one p hm P.R balls active) (g:=candidate p P hm) each
+  exact congrArg (fun xs ↦ pack (solution p (ScaleGrid.scan (stateCost p) (singletonState hm) xs))) mapped
+
+#print axioms correct
+end UFL.OuterBitmapPipeline

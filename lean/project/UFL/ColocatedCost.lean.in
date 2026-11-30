@@ -1,0 +1,102 @@
+import UFL.RationalTreeCost
+import UFL.SlotKernels
+
+/-! Binary distance tests and explicit list operations for the colocated branch
+    of the taper oracle, including same-location priority and duplicate ties. -/
+namespace UFL.ColocatedCost
+open UFL.ScoreBits UFL.RatHeight UFL.RationalTreeCost UFL.SlotKernels
+open Finset {{dependency_root}}.MetricKMedian.Taper
+
+def isZero (u : ℕ) (x : ℚ) : Bool × ℕ :=
+  let a := RationalPrimitives.compare (u+1) x 0
+  let b := RationalPrimitives.compare (u+1) 0 x
+  (a.1 && b.1,a.2+b.2)
+
+theorem is_zero (u : ℕ) (x : ℚ) (hx : Fits x u) :
+    (isZero u x).1=decide (x=0) ∧ (isZero u x).2 ≤ 2*RationalWork.allowance (u+1) := by
+  have a := RationalPrimitives.comparison _ _ _ (strict_fits hx) (strict_fits (zero_b u))
+  have b := RationalPrimitives.comparison _ _ _ (strict_fits (zero_b u)) (strict_fits hx)
+  constructor
+  · change ((RationalPrimitives.compare (u+1) x 0).1 && (RationalPrimitives.compare (u+1) 0 x).1) = _
+    rw [a.1,b.1]; rcases lt_trichotomy x 0 with h|h|h
+    · simp [h.le,not_le_of_gt h,h.ne]
+    · simp [h]
+    · simp [h.le,not_le_of_gt h,h.ne']
+  · simpa [isZero,two_mul] using Nat.add_le_add a.2 b.2
+
+structure Filtered (I : Type*) where
+  sites : List I
+  binary : ℕ
+  tests : ℕ
+
+def eligible [DecidableEq I] (u : ℕ) (d : I → ℚ) (own : List I) : List I → Filtered I
+  | [] => ⟨[],0,0⟩
+  | i::is =>
+    let t := eligible u d own is
+    let z := isZero u (d i)
+    let m := probe i own
+    ⟨if z.1 && !m.1 then i::t.sites else t.sites,z.2+t.binary,m.2+t.tests+1⟩
+
+theorem eligible_spec [DecidableEq I] (u : ℕ) (d : I → ℚ) (own sites : List I) (hd : ∀ i, Fits (d i) u) :
+    let out := eligible u d own sites
+    out.sites=sites.filter (fun i ↦ decide (d i=0 ∧ i ∉ own)) ∧
+      out.binary ≤ sites.length*(2*RationalWork.allowance (u+1)) ∧ out.tests ≤ sites.length*(own.length+1) := by
+  induction sites with
+  | nil => simp [eligible]
+  | cons i is ih =>
+    have hz := is_zero u (d i) (hd i)
+    have hm := probe_spec i own
+    obtain ⟨he,hb,ht⟩ := ih
+    constructor
+    · simp only [eligible]; rw [hz.1,hm.1,he]
+      by_cases h : d i=0 <;> by_cases o : i ∈ own <;> simp [h,o]
+    · simp only [eligible,List.length_cons,Nat.add_mul,Nat.one_mul]
+      exact ⟨by have := hz.2; omega,by have := hm.2; omega⟩
+
+structure Selection where
+  chosen : Bool
+  binary : ℕ
+  visits : ℕ
+
+def select [LinearOrder I] (u : ℕ) (d : I → ℚ) (own sites : List I) (Δ : ℕ) (i : I) : Selection :=
+  let valid := eligible u d own sites
+  let sorted := sort valid.sites
+  let take := sorted.1.take (Δ-own.length)
+  let inside := probe i own
+  let extra := probe i take
+  ⟨inside.1 || extra.1,valid.binary,valid.tests+sorted.2+take.length+inside.2+extra.2+1⟩
+
+theorem selection [Fintype I] [LinearOrder I] (u : ℕ) (d : I → ℚ) (own sites : List I) (Δ : ℕ) (i : I)
+    (hs : sites.Nodup) (hown : own.Nodup) (hc : ∀ i, i ∈ sites) (hd : ∀ i, Fits (d i) u) :
+    let out := select u d own sites Δ i
+    (if out.chosen then (1:ℚ) else 0)=zeroMarginal d own.toFinset Δ i ∧
+      out.binary ≤ sites.length*(2*RationalWork.allowance (u+1)) ∧
+      out.visits ≤ sites.length*(own.length+1)+sites.length^2+2*sites.length+own.length+1 := by
+  let ev := eligible u d own sites
+  let Z := zeroSources d \ own.toFinset
+  obtain ⟨he,hbinary,htests⟩ := eligible_spec u d own sites hd
+  have hden : ev.sites.Nodup := by change (eligible u d own sites).sites.Nodup; rw [he]; exact hs.filter _
+  have hlen : ev.sites.length ≤ sites.length := by
+    change (eligible u d own sites).sites.length ≤ _; rw [he]; exact List.length_filter_le _ sites
+  have hz : ev.sites.toFinset=Z := by
+    change (eligible u d own sites).sites.toFinset=Z; rw [he]; ext a; simp [Z,zeroSources,hc]
+  have hr : (ev.sites:Multiset I)=Z.val := congrArg Finset.val ((List.toFinset_eq hden).trans hz)
+  have hsort := represented_sort Z ev.sites hr
+  have hzl : Z.card=ev.sites.length := by simpa using (congrArg Multiset.card hr).symm
+  let take := (sort ev.sites).1.take (Δ-own.length)
+  have htake : take.length ≤ sites.length := by
+    have hsorted : (sort ev.sites).1.length=ev.sites.length := by rw [hsort.1,Finset.length_sort,hzl]
+    exact ((List.length_take_le' _ _).trans hsorted.le).trans hlen
+  have hi := probe_spec i own
+  have hx := probe_spec i take
+  constructor
+  · have hh : (decide (i ∈ own) || decide (i ∈ take)) = decide (i ∈ zeroSelection d own.toFinset Δ) := by
+      simp [zeroSelection,extend,take,hsort.1,Z,List.toFinset_card_of_nodup hown]
+    change (if (probe i own).1 || (probe i take).1 then _ else _) = _
+    simp only [hi.1,hx.1,hh,zeroMarginal,decide_eq_true_eq]
+  · refine ⟨hbinary,?_⟩
+    have hsq : (sort ev.sites).2 ≤ sites.length^2 := hsort.2.trans (by rw [hzl]; gcongr)
+    change ev.tests + (sort ev.sites).2 + take.length + (probe i own).2 + (probe i take).2 + 1 ≤ _
+    have := hi.2; have := hx.2; change ev.tests ≤ _ at htests; omega
+
+end UFL.ColocatedCost

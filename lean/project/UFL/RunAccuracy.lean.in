@@ -1,0 +1,40 @@
+import UFL.NumericSchedule
+import UFL.ScheduleReal
+
+namespace UFL.RunAccuracy
+open UFL.NumericSchedule UFL.ScheduleReal UFL.Complexity {{dependency_root}}.MetricKMedian.Analytic
+
+theorem retain_error (K Bh x y κ : ℝ) (hy : 0≤y) (hy' : y≤1)
+    (hh : |K-(A x-x*B x)| ≤ κ) (hb : |Bh-B x| ≤ κ) :
+    |K+Bh*y-coefficient x y| ≤ 2*κ := by
+  rw [show K+Bh*y-coefficient x y = K-(A x-x*B x)+(Bh-B x)*y by unfold coefficient; ring]
+  apply (abs_add_le _ _).trans
+  rw [abs_mul,abs_of_nonneg hy]
+  have h := mul_le_mul_of_nonneg_left hy' (abs_nonneg (Bh-B x))
+  linarith
+
+/-- Entire finite run, including two-sided rational scoring error and
+the approximate eligibility threshold. -/
+theorem full_budget (m U : ℕ) (hm : 1 ≤ m) (hU : 1 ≤ U) :
+    let D := grid m U
+    let T := rounds m U
+    let g := 1/(D:ℝ)
+    let s := 1/(stepDen m U:ℝ)
+    let κ := (tolerance U T:ℝ)
+    5*(D:ℝ)*(1-s)^T + T*(s*g+(6+4*(m:ℝ))*s^2+18*κ) ≤ 1/(8*(U:ℝ)) := by
+  let T := rounds m U
+  have hu : 0<(U:ℝ) := by exact_mod_cast Nat.lt_of_lt_of_le Nat.zero_lt_one hU
+  have h0 := error_budget_sharp m U hm hU
+  have he : (T:ℝ)*(18*(tolerance U T:ℝ)) ≤ 1/(100*(U:ℝ)) := by
+    simp only [tolerance,Rat.cast_div,Rat.cast_mul,Rat.cast_one,Rat.cast_ofNat,Rat.cast_add,
+      Rat.cast_natCast]
+    field_simp
+    linarith only [Nat.cast_nonneg (α:=ℝ) T]
+  have hh : 11/(100*(U:ℝ)) + 1/(100*(U:ℝ)) ≤ 1/(8*(U:ℝ)) := by
+    field_simp <;> linarith
+  dsimp only at h0 ⊢
+  rw [mul_add]
+  dsimp only [T] at he
+  linarith only [h0,he,hh]
+
+end UFL.RunAccuracy

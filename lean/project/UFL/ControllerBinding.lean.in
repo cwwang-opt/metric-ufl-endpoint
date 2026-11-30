@@ -1,0 +1,68 @@
+import UFL.ChosenLaw
+import UFL.ControllerValue
+import UFL.JointStep
+import UFL.DeRandReal
+
+namespace UFL.ControllerBinding
+open Finset {{dependency_root}}.MetricKMedian {{dependency_root}}.MetricKMedian.Analytic {{dependency_root}}.MetricKMedian.PhysicalPotential
+open UFL.Drift UFL.PhysicalFees UFL.Controller UFL.ChosenLaw
+noncomputable section
+variable {N J : ℕ} {I : Type*} [Fintype I] [DecidableEq I]
+
+def dAt (p : Data N J) (idx : Fin N ≃ I) (j : Fin J) (i : I) : ℝ := p.d j (idx.symm i)
+def tracked (p : Data N J) (idx : Fin N ≃ I) (j : Fin J) : Finset I :=
+  (p.track j).map idx.toEmbedding
+def post (p : Data N J) (idx : Fin N ≃ I) (ω : Bits I) (z : Option (Fin N)) (j : Fin J) :=
+  postAt (p.retain j) (p.cap j) (dAt p idx j) (tracked p idx j) ω (z.map idx)
+
+theorem cap_eq (p : Data N J) (idx : Fin N ≃ I) (ω : Bits I) (z : Option (Fin N)) (j) :
+    (p.newCap z j:ℝ) = (post p idx ω z j).2 := by
+  cases z <;> simp [post,dAt,postAt,Data.newCap]
+
+theorem set_eq (p : Data N J) (idx : Fin N ≃ I) (ω : Bits I) (z : Option (Fin N)) (j) :
+    (p.kept z (vector idx ω z) j).map idx.toEmbedding = (post p idx ω z j).1 := by
+  ext i
+  obtain ⟨i,rfl⟩ := idx.surjective i
+  cases z with
+  | none => simp [post,postAt,tracked,Data.kept,Data.keep,vector]
+  | some h =>
+    by_cases hh : h ∈ p.track j <;> cases hb : ω (idx h,idx i) <;>
+      simp [post,postAt,tracked,Data.kept,Data.keep,rowSurvivors,retained,vector,
+        dAt,UFL.ForecastLaw.surviveQ,hh,hb,← Rat.cast_mul] <;> tauto
+
+theorem sub (p : Data N J) (idx : Fin N ≃ I) (ω : Bits I) (z : Option (Fin N)) (j) :
+    (post p idx ω z j).1 ⊆ tracked p idx j := by
+  rw [← set_eq]
+  apply map_subset_map.mpr
+  exact fun i hi => ((p.retain_equiv z j i).mp (mem_filter.mp hi).2.1).1
+
+theorem row_error (p : Data N J) (idx : Fin N ≃ I) (ω : Bits I) (z : Option (Fin N))
+    (j : Fin J) (time κ : ℝ) (hg : 0 ≤ p.g) (hd : ∀ i, 0 ≤ p.d j i)
+    (hy : mass p.g (tracked p idx j) ≤ 1) (hk : 0 ≤ κ)
+    (hK : |(p.intercept:ℝ)-(1+m time)| ≤ κ) (hB : |(p.slope:ℝ)-B time| ≤ κ) :
+    let t := post p idx ω z j
+    |(p.rowValue z (vector idx ω z) j:ℝ) -
+      (potential time p.g (dAt p idx j) t.1 t.2 + (p.tail j:ℝ)*mass p.g t.1)| ≤
+      2*κ*cost p.g (dAt p idx j) (tracked p idx j) := by
+  let T := post p idx ω z j
+  let K := p.kept z (vector idx ω z) j
+  have hset : K.map idx.toEmbedding=T.1 := set_eq _ _ _ _ _
+  have hmass : ((∑ _i ∈ K, p.g:ℚ):ℝ) = mass p.g T.1 := by
+    rw [← hset]; simp [mass,nsmul_eq_mul,mul_comm]
+  have hV : ((∑ i ∈ K, p.g*p.d j i:ℚ):ℝ) = cost p.g (dAt p idx j) T.1 := by
+    rw [← hset]; simp [PhysicalPotential.cost,dAt]
+  have hg' : 0 ≤ (p.g:ℝ) := by exact_mod_cast hg
+  have hd' (i) : 0 ≤ dAt p idx j i := by unfold dAt; exact_mod_cast hd (idx.symm i)
+  have hsub := sub p idx ω z j
+  have h := UFL.DeRand.coefficient_error (p.intercept:ℝ) (p.slope:ℝ) (1+m time) (B time)
+    (mass p.g T.1) (cost p.g (dAt p idx j) T.1) T.2 (p.tail j) κ
+    (mass_nonneg hg' _) ((mass_mono hg' hsub).trans hy) (cost_nonneg hg' (fun i _ => hd' i)) hK hB
+  simp only [Data.rowValue,Rat.cast_add,Rat.cast_sub,Rat.cast_mul,Rat.cast_one]
+  change |(_ + _ * ((∑ _i ∈ K,p.g:ℚ):ℝ)) * ((∑ i ∈ K,p.g*p.d j i:ℚ):ℝ) +
+    (1-((∑ _i ∈ K,p.g:ℚ):ℝ)) * (p.newCap z j:ℝ) + (p.tail j:ℝ)*((∑ _i ∈ K,p.g:ℚ):ℝ) - _| ≤ _
+  rw [hmass,hV,cap_eq p idx ω z j]
+  exact h.trans (mul_le_mul_of_nonneg_left (cost_mono hg' (fun i _ => hd' i) hsub)
+    (mul_nonneg (by norm_num) hk))
+
+end
+end UFL.ControllerBinding

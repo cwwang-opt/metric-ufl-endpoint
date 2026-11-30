@@ -1,0 +1,133 @@
+import UFL.ExecSelect
+import UFL.Completion
+
+/-! Radius-ordered disjoint balls and cheapest actual facilities, over rational input. -/
+
+open Finset
+open scoped BigOperators
+
+namespace UFL.ExecPacking
+open {{dependency_root}}.MetricKMedian.Completion
+
+variable {m n : ℕ}
+
+def pack (R : Fin n → ℚ) (B : Fin n → Finset (Fin m)) : ℕ → Finset (Fin n) → Finset (Fin n)
+  | 0, _ => ∅
+  | k+1, U => if h : U.Nonempty then
+      let a := ExecSelect.argmin R Fin.val Fin.val_injective U h
+      insert a (pack R B k (U.filter (fun j ↦ Disjoint (B a) (B j))))
+    else ∅
+
+theorem pack_spec (R : Fin n → ℚ) (B : Fin n → Finset (Fin m)) (hn : ∀ j,(B j).Nonempty)
+    (k : ℕ) (U : Finset (Fin n)) (hk : U.card ≤ k) :
+    let C := pack R B k U
+    C ⊆ U ∧ (↑C : Set (Fin n)).PairwiseDisjoint B ∧
+      ∀ j ∈ U, ∃ a ∈ C, R a ≤ R j ∧ ¬Disjoint (B j) (B a) := by
+  induction k generalizing U with
+  | zero =>
+    have he : U=∅ := card_eq_zero.mp (by omega)
+    subst U; simp [pack]
+  | succ k ih =>
+    by_cases hu : U.Nonempty
+    · let a := ExecSelect.argmin R Fin.val Fin.val_injective U hu
+      obtain ⟨ha,hmin⟩ := ExecSelect.argmin_spec R Fin.val Fin.val_injective U hu
+      change a ∈ U at ha
+      let V := U.filter (fun j ↦ Disjoint (B a) (B j))
+      have sub : V ⊆ U := filter_subset _ _
+      have hav : a ∉ V := by
+        intro hi
+        obtain ⟨i,hi'⟩ := hn a
+        exact disjoint_left.mp (mem_filter.mp hi).2 hi' hi'
+      have lt : V.card < U.card := card_lt_card (Finset.ssubset_iff_subset_ne.mpr
+        ⟨sub,fun e ↦ hav (e ▸ ha)⟩)
+      obtain ⟨hCU,hdis,hcover⟩ := ih V (by omega)
+      rw [pack,dif_pos hu]
+      refine ⟨insert_subset ha (hCU.trans sub),?_,?_⟩
+      · rw [coe_insert]
+        exact hdis.insert (fun j hj _ ↦ (mem_filter.mp (hCU hj)).2)
+      · intro j hj
+        by_cases hV : j ∈ V
+        · obtain ⟨i,hi,hRi,hi'⟩ := hcover j hV
+          exact ⟨i,mem_insert_of_mem hi,hRi,hi'⟩
+        · exact ⟨a,mem_insert_self _ _,hmin j hj,fun h ↦ hV (mem_filter.mpr ⟨hj,h.symm⟩)⟩
+    · have he := not_nonempty_iff_eq_empty.mp hu
+      subst U; simp [pack]
+
+def unserved (d : Fin n → Fin m → ℚ) (R : Fin n → ℚ) (Q : Finset (Fin m)) :=
+  univ.filter (fun j ↦ ¬ ∃ i ∈ Q,d j i ≤ 5*R j)
+
+def rep (w : Fin m → ℚ) (B : Fin n → Finset (Fin m)) (hb : ∀ j,(B j).Nonempty) (j : Fin n) :=
+  ExecSelect.argmin w Fin.val Fin.val_injective (B j) (hb j)
+
+def sites (d : Fin n → Fin m → ℚ) (w : Fin m → ℚ) (R : Fin n → ℚ) (Q : Finset (Fin m))
+    (B : Fin n → Finset (Fin m)) (hb : ∀ j,(B j).Nonempty) : Finset (Fin m) :=
+  let U := unserved d R Q
+  Q ∪ (pack R B U.card U).image (rep w B hb)
+
+theorem sites_spec {X : Type*} [PseudoMetricSpace X]
+    (loc : Fin m → X) (cli : Fin n → X) (d : Fin n → Fin m → ℚ) (metric : ∀ j i, dist (cli j) (loc i)=(d j i:ℝ))
+    (w : Fin m → ℚ) (R : Fin n → ℚ) (Q : Finset (Fin m)) (B : Fin n → Finset (Fin m))
+    (hb : ∀ j,(B j).Nonempty) (z : Fin m → ℝ) (hw : ∀ i,0 ≤ w i) (hz : ∀ i,0 ≤ z i)
+    (hQ : ∀ i ∈ Q,z i=1) (hR : ∀ j,0 ≤ R j) (hd : ∀ j i,i ∈ B j → d j i ≤ R j)
+    (hm : ∀ j,j ∈ unserved d R Q → 1 ≤ ∑ i ∈ B j,z i) :
+    let O := sites d w R Q B hb
+    Q ⊆ O ∧ (∑ i ∈ O,(w i:ℝ)) ≤ ∑ i,(w i:ℝ)*z i ∧
+      ∀ j,∃ i ∈ O,d j i ≤ 5*R j := by
+  let U := unserved d R Q
+  let C := pack R B U.card U
+  let pick := rep w B hb
+  let P := C.image pick
+  obtain ⟨hCU,hdis,hcover⟩ := pack_spec R B hb U.card U le_rfl
+  have hp (j) : pick j ∈ B j ∧ ∀ i ∈ B j,w (pick j) ≤ w i :=
+    ExecSelect.argmin_spec w Fin.val Fin.val_injective (B j) (hb j)
+  have outside (j) (hj : j ∈ C) (i) (hi : i ∈ B j) : i ∉ Q := by
+    intro hi'
+    exact (mem_filter.mp (hCU hj)).2 ⟨i,hi',(hd j i hi).trans (by linarith only [hR j])⟩
+  have disQP : Disjoint Q P := by
+    apply disjoint_left.mpr
+    rintro i hi hP
+    obtain ⟨j,hj,rfl⟩ := mem_image.mp hP
+    exact outside j hj _ (hp j).1 hi
+  have inj : Set.InjOn pick (↑C : Set (Fin n)) := by
+    intro j hj k hk he
+    by_contra neq
+    exact disjoint_left.mp (hdis hj hk neq) (hp j).1 (he.symm ▸ (hp k).1)
+  have pay (j) (hj : j ∈ C) : (w (pick j):ℝ) ≤ ∑ i ∈ B j,(w i:ℝ)*z i := by
+    calc
+      _ ≤ (w (pick j):ℝ)*(∑ i ∈ B j,z i) :=
+        le_mul_of_one_le_right (by exact_mod_cast hw _) (hm j (hCU hj))
+      _ = _ := mul_sum _ _ _
+      _ ≤ _ := sum_le_sum (fun i hi ↦ mul_le_mul_of_nonneg_right (by exact_mod_cast (hp j).2 i hi) (hz i))
+  have charge : (∑ i ∈ P,(w i:ℝ)) ≤ ∑ i ∈ C.biUnion B,(w i:ℝ)*z i := by
+    rw [sum_biUnion hdis]
+    change (∑ i ∈ C.image pick,(w i:ℝ)) ≤ _
+    rw [sum_image inj]
+    exact sum_le_sum pay
+  have disQB : Disjoint Q (C.biUnion B) := by
+    apply disjoint_left.mpr; intro i hi hi'
+    obtain ⟨j,hj,hij⟩ := mem_biUnion.mp hi'
+    exact outside j hj i hij hi
+  change Q ⊆ Q ∪ P ∧ (∑ i ∈ Q ∪ P,(w i:ℝ)) ≤ _ ∧ _
+  refine ⟨subset_union_left,?_,?_⟩
+  · rw [sum_union disQP]
+    have qpay : (∑ i ∈ Q,(w i:ℝ)) = ∑ i ∈ Q,(w i:ℝ)*z i :=
+      sum_congr rfl (fun i hi ↦ by rw [hQ i hi,mul_one])
+    rw [qpay]
+    exact (add_le_add le_rfl charge).trans ((sum_union disQB).symm.le.trans
+      (sum_le_sum_of_subset_of_nonneg (subset_univ _) (fun i _ _ ↦ mul_nonneg (by exact_mod_cast hw i) (hz i))))
+  · intro j
+    by_cases hj : j ∈ U
+    · obtain ⟨a,ha,hRa,hit⟩ := hcover j hj
+      refine ⟨pick a,mem_union_right _ (mem_image_of_mem pick ha),?_⟩
+      have hnear (j i) (hi : i ∈ B j) : dist (cli j) (loc i) ≤ (R j:ℝ) := by
+        rw [metric]; exact_mod_cast hd j i hi
+      have hh := packed_connection cli loc (fun j ↦ (R j:ℝ)) B hnear
+        (by exact_mod_cast hRa) hit (hp a).1
+      rw [metric] at hh
+      have hR' : (0:ℝ) ≤ (R j:ℝ) := by exact_mod_cast hR j
+      exact_mod_cast (show (d j (pick a):ℝ) ≤ 5*(R j:ℝ) by linarith)
+    · have ex : ∃ i ∈ Q,d j i ≤ 5*R j := by simpa [U,unserved] using hj
+      obtain ⟨i,hi,hd'⟩ := ex
+      exact ⟨i,mem_union_left _ hi,hd'⟩
+
+end UFL.ExecPacking

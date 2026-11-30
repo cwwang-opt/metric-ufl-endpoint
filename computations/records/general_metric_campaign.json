@@ -1,0 +1,43 @@
+{
+  "status": "complete",
+  "initial_seed": 7290000,
+  "final_seed": 7367712,
+  "elapsed_seconds": 6400.005,
+  "step_budget": 6,
+  "counts": {
+    "cases": 77713,
+    "two_cycles": 19429,
+    "outside_aggregate_distance_condition": 51474,
+    "strict_integrality_gap": 19448,
+    "outside_and_strict_gap": 19440,
+    "nonuniform_fees": 77636,
+    "tiny_positive_y": 39941,
+    "weighted_base_certified": 77713,
+    "direct_endpoint_certified": 77713,
+    "budget_exhausted_without_weak_certificate": 0,
+    "partial_above_endpoint": 0,
+    "more_than_two_rounds": 1,
+    "physical_rounds": 155427,
+    "graph": 19428,
+    "tree": 19428,
+    "plane": 19428
+  },
+  "extremal_ratios": {
+    "output_over_lp": [
+      "54/47",
+      7366680
+    ],
+    "integrality_gap": [
+      "54/47",
+      7366680
+    ],
+    "output_over_optimum": [
+      "1475/1379",
+      7309495
+    ],
+    "sum_max_over_connection": [
+      "7599824371187737/20",
+      7311210
+    ]
+  }
+}

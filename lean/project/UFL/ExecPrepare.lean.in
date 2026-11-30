@@ -1,0 +1,93 @@
+import UFL.ExecSelect
+import UFL.Prepare
+import Mathlib.Logic.Equiv.Fin.Basic
+
+/-! Deterministic rational LP grid with actual nearest rows and maximum radii. -/
+
+open Finset
+open scoped BigOperators
+
+namespace UFL.ExecPrepare
+open {{dependency_root}}.MetricKMedian.Preparation
+
+private theorem min_cost {I : Type} [DecidableEq I] (d : I → ℚ) (A S B : Finset I)
+    (hs : S ⊆ A) (hb : B ⊆ A) (k : ℕ) (hsk : S.card=k) (hbk : B.card=k)
+    (g : ℚ) (hg : 0 < g) (hu : (k:ℚ)*g=1)
+    (ho : ∀ i ∈ S, ∀ t ∈ A, t ∉ S → d i ≤ d t) :
+    (∑ i ∈ S,g*d i) ≤ ∑ i ∈ B,g*d i := by
+  let w := fun (C : Finset I) (i : I) ↦ if i ∈ C then g else 0
+  have filt (C : Finset I) (hc : C ⊆ A) : A.filter (fun i ↦ i ∈ C)=C := by
+    ext i; simp [and_iff_right_of_imp (fun h ↦ hc h)]
+  have mass (C : Finset I) (hc : C ⊆ A) (hck : C.card=k) : ∑ i ∈ A,w C i=1 := by
+    have hi : A ∩ C=C := inter_eq_right.mpr hc
+    simpa [w,←sum_filter,hi,nsmul_eq_mul,hck] using hu
+  have cost (C : Finset I) (hc : C ⊆ A) : (∑ i ∈ A,w C i*d i)=∑ i ∈ C,g*d i := by
+    simp only [w,ite_mul,zero_mul,←sum_filter,filt C hc]
+  have hord (i) (_ : i ∈ A) (t) (ht : t ∈ A) (hi : 0 < w S i) (ht' : w S t < g) : d i ≤ d t := by
+    by_cases his : i ∈ S
+    · exact ho i his t ht (fun h ↦ by simp [w,h] at ht')
+    · simp [w,his] at hi
+  have h := nearest_fractional_cheaper A (fun _ ↦ g) d (w S) (w B) (by norm_num : (0:ℚ)<1)
+    (fun i _ ↦ by by_cases h : i ∈ S <;> simp [w,h,hg.le])
+    (fun i _ ↦ by by_cases h : i ∈ B <;> simp [w,h,hg.le]) (mass S hs hsk) (mass B hb hbk) hord
+  simpa only [cost S hs,cost B hb] using h
+
+def code {m D : ℕ} (a : Fin m × Fin D) : ℕ := (finProdFinEquiv a).val
+
+theorem code_inj {m D : ℕ} : Function.Injective (code (m:=m) (D:=D)) :=
+  Fin.val_injective.comp finProdFinEquiv.injective
+
+/-- Every data field is computed by finite rational arithmetic, including the treatment of
+    equal distances by the public copy index. Existence arguments only inhabit proof fields. -/
+def build {m n : ℕ} (hn : 0 < n) (D : ℕ) (u τ : ℚ)
+    (y : Fin m → ℚ) (x d : Fin n → Fin m → ℚ)
+    (hD : 0 < D) (hu0 : 0 ≤ u) (hu : u < 1) (hτ : 0 ≤ τ) (hbudget : (m:ℚ)*τ ≤ u)
+    (hgrid : 1/(D:ℚ) ≤ u*τ) (hy : ∀ i, 0 ≤ y i) (hy1 : ∀ i, y i ≤ 1)
+    (hx : ∀ j i, 0 ≤ x j i) (hxy : ∀ j i, x j i ≤ y i) (hd : ∀ j i, 0 ≤ d j i)
+    (hone : ∀ j, ∑ i, x j i=1) : Prepare.Data D u y x d := by
+  let z := Prepare.copies D u τ y
+  let g : ℚ := 1/D
+  have hgD : (0:ℚ)<D := by exact_mod_cast hD
+  have hg : 0 < g := one_div_pos.mpr hgD
+  have huD : (D:ℚ)*g=1 := by dsimp [g]; field_simp [hgD.ne']
+  have b := Prepare.slot_bounds D u τ y hD hu0 hu hτ hy hy1 hgrid
+  have hz (i) : z i ≤ D := (b i).1
+  let A := BundleGrid.active z hz
+  have row (j) : ∃ W ⊆ A, W.card=D ∧ (∑ a ∈ W,g*d j a.1) ≤ (∑ i,x j i*d j i)/(1-u) := by
+    let v := Grid.retained τ (x j) y
+    let r := ∑ i,v i
+    obtain ⟨hp,hs,hc,hcost⟩ := Grid.normalized_row u τ (x j) y (d j) hu hτ
+      (by simpa only [Fintype.card_fin] using hbudget) (hx j) (hxy j) (hd j) (hone j)
+    obtain ⟨W,hW,hw,hw'⟩ := BundleGrid.initial z hz g hg huD (d j) (fun i ↦ v i/r)
+      (fun i ↦ div_nonneg (Grid.retained_nonneg _ _ _ (hx j) i) hp.le)
+      (fun i ↦ (hc i).trans (b i).2.1) hs
+    exact ⟨W,hW,hw,hw'.trans (by simpa only [mul_comm] using hcost)⟩
+  have count : D ≤ A.card := by
+    obtain ⟨W,hW,hk,_⟩ := row ⟨0,hn⟩
+    exact hk.symm.le.trans (card_le_card hW)
+  let S := fun j ↦ ExecSelect.firstK (fun a : Fin m × Fin D ↦ d j a.1) code code_inj D A
+  have spec (j) := ExecSelect.prefix_spec (fun a : Fin m × Fin D ↦ d j a.1) code code_inj D A count
+  have hpos (j) : (S j).Nonempty := card_pos.mp (lt_of_lt_of_eq hD (spec j).2.1.symm)
+  let R := fun j ↦ (S j).sup' (hpos j) (fun i ↦ d j i.1)
+  have radius j i (hi : i ∈ S j) : d j i.1 ≤ R j := le_sup' (fun a : Fin m × Fin D ↦ d j a.1) hi
+  refine ⟨A,S,R,count,(fun j ↦ (spec j).1),(fun j ↦ (spec j).2.1),radius,?_,?_,?_,?_⟩
+  · intro j
+    obtain ⟨i,hi⟩ := hpos j
+    exact (hd j i.1).trans (radius j i hi)
+  · intro j
+    exact sup'_le (hpos j) _ (fun i hi ↦ single_le_sum (fun a _ ↦ hd j a.1) hi)
+  · intro w hw
+    change (∑ a ∈ BundleGrid.active z hz,g*w a.1) ≤ _
+    rw [BundleGrid.group_sum z hz (fun i ↦ g*w i),mul_sum]
+    apply sum_le_sum
+    intro i _
+    calc
+      (z i:ℚ)*(g*w i) = ((z i:ℚ)*g)*w i := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_right (b i).2.2 (hw i)
+      _ = _ := by ring
+  · intro j
+    obtain ⟨W,hW,hk,hcost⟩ := row j
+    exact (min_cost (fun a : Fin m × Fin D ↦ d j a.1) A (S j) W (spec j).1 hW D
+      (spec j).2.1 hk g hg huD (spec j).2.2).trans hcost
+
+end UFL.ExecPrepare

@@ -1,0 +1,76 @@
+import UFL.Nearest
+import {{dependency_root}}.Combinatorics.KMedian.Process.CopyState
+
+namespace UFL.BundleGrid
+open Finset {{dependency_root}}.MetricKMedian.CopyState
+
+variable {F : Type} [Fintype F] [DecidableEq F] {Δ : ℕ}
+
+def group (n : F → ℕ) (hn : ∀ f, n f ≤ Δ) (f : F) : Finset (F × Fin Δ) :=
+  univ.image (fun i : Fin (n f) => (f,Fin.castLE (hn f) i))
+
+def active (n : F → ℕ) (hn : ∀ f, n f ≤ Δ) := univ.biUnion (group n hn)
+
+theorem location_mem (n : F → ℕ) (hn : ∀ f, n f ≤ Δ) (f : F) (a : F × Fin Δ) :
+    a ∈ group n hn f → a.1=f := by
+  rintro ha
+  obtain ⟨i,_,rfl⟩ := mem_image.mp ha
+  rfl
+
+theorem group_card (n : F → ℕ) (hn : ∀ f, n f ≤ Δ) (f : F) : (group n hn f).card = n f := by
+  rw [group,card_image_of_injective]
+  · simp
+  · intro i k h
+    exact Fin.ext (congrArg (fun a:F × Fin Δ => a.2.val) h)
+
+theorem group_disjoint (n : F → ℕ) (hn : ∀ f, n f ≤ Δ) :
+    (↑(univ : Finset F) : Set F).PairwiseDisjoint (group n hn) := by
+  intro f _ k _ hne
+  apply disjoint_left.mpr
+  intro i hf hk
+  exact hne ((location_mem n hn f i hf).symm.trans (location_mem n hn k i hk))
+
+theorem group_sum (n : F → ℕ) (hn : ∀ f, n f ≤ Δ) (v : F → ℚ) :
+    (∑ a ∈ active n hn, v a.1) = ∑ f, (n f:ℚ)*v f := by
+  rw [active,sum_biUnion (group_disjoint n hn)]
+  apply sum_congr rfl
+  intro f _
+  calc
+    _ = ∑ _a ∈ group n hn f, v f := sum_congr rfl (fun i hi => congrArg v (location_mem n hn f i hi))
+    _ = _ := by simp [group_card,nsmul_eq_mul]
+
+/-- Equal splitting of a feasible row across the slots at each facility
+makes the nearest Delta slots no more expensive than the comparator row. -/
+theorem initial (n : F → ℕ) (hn : ∀ f, n f ≤ Δ) (g : ℚ) (hg : 0 < g)
+    (hunit : (Δ:ℚ)*g=1) (d x : F → ℚ) (hx : ∀ i, 0 ≤ x i)
+    (hcap : ∀ i, x i ≤ (n i:ℚ)*g) (hs : ∑ i, x i = 1) :
+    ∃ S ⊆ active n hn, S.card=Δ ∧
+      (∑ a ∈ S, g*d a.1) ≤ ∑ i, x i*d i := by
+  let A := active n hn
+  let w := fun i:F => x i / (n i:ℚ)
+  have hx0 (i) (hi : n i = 0) : x i=0 :=
+    le_antisymm (by simpa [hi] using hcap i) (hx i)
+  have hundo (i) : (n i:ℚ)*w i = x i := by
+    by_cases he : n i = 0
+    · simp [he,hx0 i he,w]
+    · dsimp [w]; field_simp
+  have hw (a : F × Fin Δ) (_ : a ∈ A) : 0 ≤ w a.1 ∧ w a.1 ≤ g := by
+    refine ⟨div_nonneg (hx _) (by positivity),?_⟩
+    by_cases he : n a.1 = 0
+    · simp [w,he,hg.le]
+    · exact (div_le_iff₀ (by positivity : (0:ℚ)<n a.1)).mpr (by simpa [mul_comm] using hcap a.1)
+  have hm : ∑ a ∈ A, w a.1 = 1 := by rw [group_sum]; simpa only [hundo] using hs
+  have hk : Δ ≤ A.card := by
+    have hh := sum_le_sum (s:=A) (fun a ha => (hw a ha).2)
+    rw [hm] at hh
+    simp only [sum_const,nsmul_eq_mul] at hh
+    have hr : (Δ:ℚ) ≤ A.card := (mul_le_mul_iff_left₀ hg).mp (hunit.trans_le hh)
+    exact_mod_cast hr
+  obtain ⟨S,hS,hkS,hcost⟩ := UFL.Nearest.prefix_cheaper (fun a:F × Fin Δ => d a.1)
+    (fun a => w a.1) Δ A g hk hg hunit hw hm
+  refine ⟨S,hS,hkS,hcost.trans_eq ?_⟩
+  calc
+    _ = ∑ i, (n i:ℚ)*(w i*d i) := group_sum n hn (fun i => w i*d i)
+    _ = _ := by simp only [← mul_assoc,hundo]
+
+end UFL.BundleGrid

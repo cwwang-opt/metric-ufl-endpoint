@@ -1,0 +1,104 @@
+import {{dependency_root}}.Combinatorics.KMedian.Process.TaperGraph
+import {{dependency_root}}.Combinatorics.KMedian.Rounding.RationalTaperData
+import UFL.MetricFeatures
+
+/-! # A graph from executable rational taper data
+
+The source and target order is explicit. The constructor works for arbitrary
+rational pair distances in an ambient pseudometric. The second constructor
+needs only rational customer-to-facility columns. -/
+
+namespace UFL.RationalGraph
+
+open Finset {{dependency_root}}.MetricKMedian
+
+variable {I X : Type*} [Fintype I] [LinearOrder I] [PseudoMetricSpace X]
+
+def radiusQ (g p : ℚ) (D : I → I → ℚ) (i : I) : ℚ :=
+  Taper.rationalRadius g p (D i)
+
+def marginalQ (Δ : ℕ) (g p : ℚ) (D : I → I → ℚ) (own : I → Finset I) (h i : I) : ℚ :=
+  Taper.sourceMarginals g p (D i) (own i) Δ h
+
+/-- The radii and columns are exactly the upstream rational program, including
+the deterministic zero-radius branch. The last field quantifies over real radii. -/
+noncomputable def ofRationalMetric (Δ : ℕ) (g p : ℚ) (loc : I → X)
+    (own : I → Finset I) (D : I → I → ℚ)
+    (hdist : ∀ i h, (D i h : ℝ) = dist (loc i) (loc h))
+    (hg : 0 < (g:ℝ)) (hunit : (g:ℝ) * (Δ:ℝ) = 1)
+    (hp : 0 < (p:ℝ)) (hp1 : (p:ℝ) ≤ 1/2) (htotal : 1 ≤ ∑ _i : I, (g:ℝ))
+    (hown : ∀ i h, h ∈ own i → dist (loc i) (loc h) = 0)
+    (hsize : ∀ i, (own i).card ≤ Δ) : Taper.GraphData Δ (g:ℝ) (p:ℝ) loc own := by
+  have hd (i h : I) : 0 ≤ D i h := by
+    have hh : (0:ℝ) ≤ (D i h : ℝ) := (hdist i h).symm ▸ dist_nonneg
+    exact_mod_cast hh
+  have hc (i h : I) (hh : h ∈ own i) : D i h = 0 := by
+    exact_mod_cast (hdist i h).trans (hown i h hh)
+  have row (i : I) := Taper.rational_data g p (D i) (own i) Δ hg hunit hp hp1
+    (hd i) htotal (hc i) (hsize i)
+  refine { radius := fun i => (radiusQ g p D i : ℝ)
+           marginal := fun h i => (marginalQ Δ g p D own h i : ℝ)
+           radius_nonneg := ?_, marginal_nonneg := ?_, marginal_le_one := ?_
+           incoming_mass := ?_, incoming_count := ?_, own_certain := ?_
+           lower := ?_, upper := ?_, minimal := ?_ }
+  · intro i
+    exact_mod_cast (row i).1
+  · intro h i
+    exact_mod_cast (row i).2.1 h
+  · intro h i
+    exact_mod_cast (row i).2.2.1 h
+  · intro i
+    exact_mod_cast (row i).2.2.2.1
+  · intro i
+    exact_mod_cast (row i).2.2.2.2.1
+  · intro i h hh
+    exact_mod_cast (row i).2.2.2.2.2.1 h hh
+  · intro h i hh
+    rw [← hdist]
+    have hr : marginalQ Δ g p D own h i < 1 := by exact_mod_cast hh
+    exact_mod_cast (row i).2.2.2.2.2.2.1 h hr
+  · intro h i hh
+    rw [← hdist]
+    have hr : 0 < marginalQ Δ g p D own h i := by exact_mod_cast hh
+    exact_mod_cast (row i).2.2.2.2.2.2.2.1 h hr
+  · intro i r hr hm
+    apply (row i).2.2.2.2.2.2.2.2 r hr
+    simpa only [hdist] using hm
+
+section
+variable {J : Type*} [Fintype J]
+
+/-- The input is the rational connection table. Two copies of the same
+facility have identical columns; distinct coincident sites are also allowed. -/
+noncomputable def ofTable (Δ : ℕ) (g p : ℚ) (d : J → I → ℚ) (own : I → Finset I)
+    (hg : 0 < (g:ℝ)) (hunit : (g:ℝ)*(Δ:ℝ) = 1)
+    (hp : 0 < (p:ℝ)) (hp1 : (p:ℝ) ≤ 1/2) (htotal : 1 ≤ ∑ _i : I, (g:ℝ))
+    (hown : ∀ i h, h ∈ own i → ∀ j, d j i = d j h)
+    (hsize : ∀ i, (own i).card ≤ Δ) :
+    Taper.GraphData Δ (g:ℝ) (p:ℝ) (MetricFeatures.facilityCoordinates d) own :=
+  ofRationalMetric Δ g p _ own (MetricFeatures.pairDistance d)
+    (fun i h => (MetricFeatures.pairDistance_eq d i h).symm) hg hunit hp hp1 htotal
+    (fun i h hh => by
+      have he : MetricFeatures.facilityCoordinates d i = MetricFeatures.facilityCoordinates d h := by
+        funext j
+        change (d j i : ℝ) = (d j h : ℝ)
+        rw [hown i h hh j]
+      rw [he, dist_self]) hsize
+
+/-- Identifying the data fields with executable rational output does not
+require a choice principle or an approximation of a real root. -/
+theorem table_values (Δ : ℕ) (g p : ℚ) (d : J → I → ℚ) (own : I → Finset I)
+    (hg : 0 < (g:ℝ)) (hunit : (g:ℝ)*(Δ:ℝ) = 1)
+    (hp : 0 < (p:ℝ)) (hp1 : (p:ℝ) ≤ 1/2) (htotal : 1 ≤ ∑ _i : I, (g:ℝ))
+    (hown : ∀ i h, h ∈ own i → ∀ j, d j i = d j h)
+    (hsize : ∀ i, (own i).card ≤ Δ) (h i : I) :
+    let G := ofTable Δ g p d own hg hunit hp hp1 htotal hown hsize
+    G.radius i = (radiusQ g p (MetricFeatures.pairDistance d) i : ℝ) ∧
+      G.marginal h i = (marginalQ Δ g p (MetricFeatures.pairDistance d) own h i : ℝ) :=
+  ⟨rfl,rfl⟩
+
+end
+end UFL.RationalGraph
+
+#print axioms UFL.RationalGraph.ofRationalMetric
+#print axioms UFL.RationalGraph.table_values

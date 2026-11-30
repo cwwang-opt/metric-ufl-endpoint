@@ -1,0 +1,54 @@
+import UFL.RunCost
+import UFL.RunBounds
+
+namespace UFL.RunPath
+open Finset {{dependency_root}}.MetricKMedian {{dependency_root}}.MetricKMedian.CopyState {{dependency_root}}.MetricKMedian.PhysicalPotential
+open {{dependency_root}}.MetricKMedian.Analytic UFL.RunState UFL.RunCost UFL.Drift UFL.JointStep
+
+noncomputable section
+variable {F J X : Type*} [Fintype F] [DecidableEq F] [Fintype J] [PseudoMetricSpace X] {Δ : ℕ}
+
+/-- Existence of a single supported successor for the actual global state.
+The choice here is analytic. The separate rational controller implements
+selection without enumerating full graph atoms. -/
+theorem global_step (t : State F J Δ) (w : F → ℝ) (loc : F → X) (cli : J → X)
+    (R L : J → ℝ) (S : J → Finset (Copy (F:=F) Δ)) (g x s : ℝ)
+    (hg : 0 < g) (hunit : g*(Δ:ℝ)=1) (hs : 0 ≤ s) (hbud : (Fintype.card F:ℝ)*s ≤ 1)
+    (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hL : ∀ j, 0 ≤ L j)
+    (hR : ∀ j, 0 ≤ R j) (hcard : ∀ j, mass g (S j)=1)
+    (hnear : ∀ j i, i ∈ S j → dist (cli j) (loc i.1) ≤ R j)
+    (inv : Inv loc cli R S g t) :
+    ∃ y : State F J Δ, Inv loc cli R S g y ∧
+      energy y w loc cli (x*Real.exp (-s)) g L ≤ energy t w loc cli x g (fun j => L j*(1-s)) +
+        (s*g+(6+4*(Fintype.card F:ℝ))*s^2) * ∑ j, cost g (fun i => dist (cli j) (loc i.1)) (S j) := by
+  let A := t.active
+  let loc' := fun i:A => loc i.val.1
+  let U := fun j => localSet A (t.tracked j)
+  let a := fun j => coefficient x (mass g (U j))
+  let q := P x
+  have hq0 : 0 < q := P_pos hx0
+  have hq1 : q ≤ 1/2 := P_le_half hx0
+  have htotal : 1 ≤ ∑ _i : A, g := by simpa [mass,nsmul_eq_mul,mul_comm] using inv.unit
+  have hsize := active_bound A hg.le hunit
+  have budget : (Fintype.card A:ℝ)*(s*g) ≤ 1 := by
+    calc
+      _ = ((Fintype.card A:ℝ)*g)*s := by ring
+      _ ≤ _ := (mul_le_mul_of_nonneg_right hsize hs).trans hbud
+  obtain ⟨G,_,_⟩ := Taper.exists_graph Δ loc' (own Δ A) hg hunit hq0 hq1 htotal
+    (fun i h hh => by simp [loc',(mem_own Δ A i h).mp hh]) (own_card_le Δ A)
+  let total := totalChange x s g (fun i:A => w i.val.1) loc' cli U t.cap a L
+  have hy j : mass g (U j) ≤ 1 := by
+    rw [localSet_mass A _ (inv.live j)]
+    exact (mass_mono hg.le (inv.original j)).trans_eq (hcard j)
+  obtain ⟨ω,z,hω,_,h⟩ := supported_step G (fun i:A => w i.val.1) cli U t.cap a L
+    x s 0 0 0 total hg hs budget hx0 hx1 hy hq0.le hq1 le_rfl (by norm_num)
+    (by simp [q]) (fun _ => by simp [a]) hL (fun _ _ => by simp [total])
+  refine ⟨advance t loc cli a ω z,
+    advance_inv t loc cli a R S G ω z hω hg.le hunit hq0 hq1 hR hcard hnear inv, ?_⟩
+  rw [← step_eq t w loc cli L a x s G ω z hω hunit inv.live] at h
+  have hb := physical_drift_bound t loc cli R S g x s hg.le hunit hs hx0 inv
+  have hh := h.trans hb
+  linarith only [hh]
+
+end
+end UFL.RunPath
