@@ -4,9 +4,13 @@ ChiaoWei Wang · Department of Management Science, National Yang Ming Chiao Tung
 
 [Read the preprint (PDF)](paper/UFL_endpoint_research_note_v1.pdf) · [Archived version 1.0 on Zenodo](https://doi.org/10.5281/zenodo.24630978)
 
-For metric uncapacitated facility location with \(m\) candidate sites and nonnegative rational costs, let \(\rho\) be the unique solution of \(\rho=1+2\exp(-\rho)\). Given any feasible rational solution to the natural LP, the deterministic rounding procedure returns a feasible integral solution of cost at most \(\rho-\frac{1}{200(m+1)}\) times the supplied fractional cost. Counting the intervals in a finite greedy augmentation gives the saving. A family of instances with increasing numbers of sites shows that the supremum of the LP integrality gap is \(\rho\).
+For metric uncapacitated facility location with nonnegative rational costs, the deterministic rounding procedure takes any feasible rational solution of the natural LP and returns a set of open sites <var>S</var>. In the bound below, <var>m</var> is the number of candidate sites. The starred terms are the opening and connection costs of the supplied solution.
 
-A second theorem starts from the binary-encoded instance alone and bounds the returned opening and assignment costs together by \(\rho\,\mathrm{OPT}\). The formal development gives polynomial bounds for the operations it counts. A polynomial bound on the solver’s complete running time in the standard bit model remains open.
+<img src="paper/endpoint-bound.svg" alt="\(F(S)+C(S)\;\leq\;\left(\rho-\frac{1}{200(m+1)}\right)(F_*+C_*),\qquad \rho=1+2e^{-\rho}.\)">
+
+Counting the intervals in a finite greedy augmentation gives the strict saving at each finite size. A family of instances with increasing numbers of sites approaches the same diagonal constant, establishing the supremum of the natural LP integrality gap.
+
+A second theorem starts from the binary-encoded instance alone and bounds the cost of the returned solution by the diagonal constant times the integral optimum. The formal development gives polynomial bounds for the operations it counts. A polynomial bound on the solver’s complete running time in the standard bit model remains open.
 
 ## Reading the proof
 
